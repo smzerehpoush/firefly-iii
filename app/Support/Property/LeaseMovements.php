@@ -51,6 +51,9 @@ final class LeaseMovements
             }
         }
         if ('refund' === $kind) {
+            if (!(bool) $lease->opening_deposit_known) {
+                throw ValidationException::withMessages(['deposit' => 'پیش از استرداد، مبلغ ودیعهٔ ابتدای قرارداد را در پرونده تأیید کنید.']);
+            }
             $rent = 0;
             $deposit = -$deposit;
             $this->checkDepositBalance($lease, $data['occurred_on'], $deposit);
@@ -80,7 +83,9 @@ final class LeaseMovements
         if (null !== $entry->voided_at) {
             return;
         }
-        $this->checkDepositBalance($lease, $entry->occurred_on, -(int) $entry->deposit);
+        if ('pending' !== $entry->kind) {
+            $this->checkDepositBalance($lease, $entry->occurred_on, -(int) $entry->deposit);
+        }
         $query->update(['voided_by' => $user->id, 'voided_at' => now(), 'void_reason' => $reason, 'updated_at' => now(),
             'transaction_group_id' => $entry->adopted ? null : $entry->transaction_group_id]);
         if (null !== $entry->transaction_group_id && !$entry->adopted) {
@@ -134,7 +139,7 @@ final class LeaseMovements
         if ($delta >= 0) {
             return;
         }
-        $balances = DB::table('property_movements')->where('lease_id', $lease->id)->whereNull('voided_at')
+        $balances = DB::table('property_movements')->where('lease_id', $lease->id)->whereNull('voided_at')->where('kind', '<>', 'pending')
             ->selectRaw('occurred_on, SUM(deposit) AS delta')->groupBy('occurred_on')->orderBy('occurred_on')->pluck('delta', 'occurred_on')->all();
         $balances[$date] = (int) ($balances[$date] ?? 0) + $delta;
         ksort($balances);

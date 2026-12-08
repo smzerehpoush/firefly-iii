@@ -14,6 +14,8 @@ use FireflyIII\Support\Property\PropertyAccounts;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -40,7 +42,17 @@ final class PropertyController extends Controller
         $balances = $leases->mapWithKeys(static fn (stdClass $lease): array => [$lease->id => LeaseSchedule::balance($lease, $movements->get($lease->id, []), $today)]);
 
         return view('property.index', ['title' => 'املاک و اجاره‌ها', 'units' => $units, 'tenants' => $tenants, 'leases' => $leases,
-            'balances' => $balances, 'accounts' => $accounts->choices($group), 'canEdit' => $this->canWrite($group)]);
+            'balances' => $balances, 'accounts' => $accounts->choices($group), 'canEdit' => $this->canWrite($group),
+            'import' => DB::table('property_legacy_imports')->where('user_group_id', $group->id)->value('result')]);
+    }
+
+    public function downloadLegacy(Request $request): Response
+    {
+        $group = $this->writeGroup($request);
+        $archive = DB::table('property_legacy_imports')->where('user_group_id', $group->id)->firstOrFail();
+
+        return response(Crypt::decryptString($archive->snapshot), headers: ['Content-Type' => 'application/json',
+            'Content-Disposition' => 'attachment; filename="hesabdar-property-source.json"', 'Cache-Control' => 'private, no-store']);
     }
 
     public function show(Request $request, int $lease, PropertyAccounts $accounts): View
@@ -101,12 +113,15 @@ final class PropertyController extends Controller
             $this->tenants($group)->where('id', $values['tenant_id'])->firstOrFail();
             $overlap = $this->leases($group)->where('unit_id', $values['unit_id'])
                 ->where('starts_on', '<=', $values['ends_on'])->where('ends_on', '>=', $values['starts_on']);
+            $unchangedDates = false;
             if (null !== $lease) {
                 $current = $this->leases($group)->where('property_leases.id', $lease)->firstOrFail();
                 $overlap->where('property_leases.id', '<>', $lease);
                 $this->validateLeaseEdit($current, $values);
+                $unchangedDates = (int) $current->unit_id === (int) $values['unit_id']
+                    && $current->starts_on === $values['starts_on'] && $current->ends_on === $values['ends_on'];
             }
-            if ($overlap->exists()) {
+            if (!$unchangedDates && $overlap->exists()) {
                 throw ValidationException::withMessages(['starts_on' => 'این ملک در این بازه قرارداد دیگری دارد.']);
             }
             if (null !== $lease) {
@@ -117,6 +132,35 @@ final class PropertyController extends Controller
         }, 3);
 
         return $this->contractRedirect($id, 'قرارداد ذخیره شد.');
+    }
+
+    public function confirmLegacy(Request $request, int $lease): RedirectResponse
+    {
+        $group = $this->writeGroup($request);
+        $data = $request->validate(['first_due_on' => ['nullable', ...array_slice(self::DATE, 1)],
+            'due_day' => 'required_with:first_due_on|nullable|integer|min:1|max:31', 'opening_deposit' => self::MONEY]);
+        DB::transaction(function () use ($group, $lease, $data): void {
+            $this->lockGroup($group);
+            $contract = $this->leases($group)->where('property_leases.id', $lease)->whereNotNull('imported_on')->firstOrFail();
+            $values = [];
+            if (isset($data['opening_deposit']) && !$contract->opening_deposit_known) {
+                $values += ['opening_deposit' => (int) $data['opening_deposit'], 'opening_deposit_known' => true];
+            }
+            if (isset($data['first_due_on']) && !$contract->automatic_rent) {
+                $lastCharge = DB::table('property_movements')->where('lease_id', $lease)->whereNull('voided_at')
+                    ->where('kind', 'charge')->max('occurred_on');
+                $date = $data['first_due_on'];
+                if ($date < $contract->starts_on || $date > $contract->ends_on || (null !== $lastCharge && $date <= $lastCharge)) {
+                    throw ValidationException::withMessages(['first_due_on' => 'سررسید جدید باید در بازهٔ قرارداد و بعد از آخرین بدهی ثبت‌شده باشد.']);
+                }
+                $values += ['first_due_on' => $date, 'due_day' => $data['due_day'], 'automatic_rent' => true];
+            }
+            if ([] !== $values) {
+                DB::table('property_leases')->where('id', $lease)->update($values + ['updated_at' => now()]);
+            }
+        }, 3);
+
+        return $this->contractRedirect($lease, 'تطبیق قرارداد ذخیره شد.');
     }
 
     public function saveCheck(Request $request, int $lease): RedirectResponse

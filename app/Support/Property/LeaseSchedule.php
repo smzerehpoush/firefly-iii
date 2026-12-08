@@ -23,6 +23,9 @@ final class LeaseSchedule
     /** @return list<string> */
     public static function dates(stdClass $lease): array
     {
+        if (!($lease->automatic_rent ?? true)) {
+            return [];
+        }
         $reference = self::date($lease->first_due_on);
         $month = PersianCalendar::addMonths(PersianCalendar::start($reference), 1);
         $dates = [$lease->first_due_on];
@@ -42,7 +45,7 @@ final class LeaseSchedule
         $balance = ['due' => (int) $lease->opening_debt, 'paid' => 0, 'held' => (int) $lease->opening_deposit,
             'next' => null, 'debt' => 0, 'credit' => 0];
         foreach ($movements as $movement) {
-            if (null !== $movement->voided_at || $movement->occurred_on > $today) {
+            if (null !== $movement->voided_at || $movement->occurred_on > $today || in_array($movement->kind ?? '', ['deposit_due', 'pending'], true)) {
                 continue;
             }
             $balance['due'] += (int) $movement->charge;

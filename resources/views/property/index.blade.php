@@ -6,7 +6,14 @@
     @php
         $toman = static fn ($value) => format_amount_by_symbol($value, 'تومان', 0);
         $ready = collect($accounts)->every(static fn ($options) => $options->isNotEmpty());
+        $importReport = $import ? json_decode($import, true, flags: JSON_THROW_ON_ERROR) : null;
     @endphp
+    @if($importReport)
+        <div class="alert alert-info d-flex flex-wrap gap-2 justify-content-between">
+            <span>سوابق دفتر پیشین منتقل شده‌اند. {{ $importReport['pending'] }} ثبت برای تطبیق مالی در پرونده‌ها نگه داشته شده‌اند.</span>
+            @if($canEdit)<a href="{{ route('property.source-backup') }}">دریافت پشتیبان دفتر پیشین</a>@endif
+        </div>
+    @endif
     <section class="card mb-3">
         <div class="card-header"><h2 class="card-title">قراردادها</h2></div>
         <div class="table-responsive">

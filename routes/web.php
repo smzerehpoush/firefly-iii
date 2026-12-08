@@ -164,10 +164,12 @@ Route::group(
 
 Route::middleware('user-full-auth')->prefix('property')->name('property.')->group(static function (): void {
     Route::get('/', [PropertyController::class, 'index'])->name('index');
+    Route::get('source-backup', [PropertyController::class, 'downloadLegacy'])->name('source-backup');
     Route::post('units/{unit?}', [PropertyController::class, 'saveUnit'])->whereNumber('unit')->name('units.save');
     Route::post('tenants/{tenant?}', [PropertyController::class, 'saveTenant'])->whereNumber('tenant')->name('tenants.save');
     Route::post('leases/{lease?}', [PropertyController::class, 'saveLease'])->whereNumber('lease')->name('leases.save');
     Route::get('leases/{lease}', [PropertyController::class, 'show'])->whereNumber('lease')->name('show');
+    Route::post('leases/{lease}/confirm-import', [PropertyController::class, 'confirmLegacy'])->whereNumber('lease')->name('confirm-import');
     Route::post('leases/{lease}/checks', [PropertyController::class, 'saveCheck'])->whereNumber('lease')->name('checks.save');
     Route::post('leases/{lease}/checks/{check}/status', [PropertyController::class, 'checkStatus'])->whereNumber(['lease', 'check'])->name('checks.status');
     Route::post('leases/{lease}/movements', [PropertyController::class, 'record'])->whereNumber('lease')->name('movements.save');

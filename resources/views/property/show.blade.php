@@ -21,6 +21,23 @@
                 @endforeach
             </div>
             @if($lease->notes)<p>{{ $lease->notes }}</p>@endif
+            @if(!$lease->automatic_rent || !$lease->opening_deposit_known)
+                <div class="alert alert-info mt-3">
+                    @if(!$lease->automatic_rent)<div>سررسیدهای جدید پس از تأیید قرارداد ایجاد می‌شوند. بدهی‌های ثبت‌شدهٔ قبلی در گردش آمده‌اند.</div>@endif
+                    @if(!$lease->opening_deposit_known)<div>مبلغ ودیعهٔ ابتدای قرارداد مشخص نیست. فقط دریافت و استرداد ثبت‌شده در مانده آمده است.</div>@endif
+                    @if($canEdit)
+                        <form class="row g-2 align-items-end mt-1" method="post" action="{{ route('property.confirm-import', $lease->id) }}">
+                            @csrf
+                            @if(!$lease->opening_deposit_known)<label class="col-md-4">تأیید ودیعهٔ اولیه (تومان)<input class="form-control" name="opening_deposit" type="number" min="0" max="999999999999"></label>@endif
+                            @if(!$lease->automatic_rent && $lease->ends_on >= $today)
+                                <label class="col-md-3">اولین سررسید جدید<input class="form-control" type="date" name="first_due_on"></label>
+                                <label class="col-md-3">روز ماه شمسی<input class="form-control" name="due_day" type="number" min="1" max="31" value="{{ $lease->due_day }}"></label>
+                            @endif
+                            <div class="col-auto"><button type="submit" class="btn btn-outline-primary">تأیید</button></div>
+                        </form>
+                    @endif
+                </div>
+            @endif
             <details class="mt-2">
                 <summary>سررسیدهای قرارداد</summary>
                 <ul class="list-inline mt-2">
@@ -102,12 +119,15 @@
                         <tr class="{{ $movement->voided_at ? 'text-body-secondary' : '' }}">
                             <td>{{ $dateLabel($movement->occurred_on) }}</td>
                             <th>{{ $movement->description }} <small class="d-block text-body-secondary">رسید {{ $movement->id }}</small></th>
-                            <td>{!! $toman($movement->rent) !!}</td><td>{!! $toman($movement->deposit) !!}</td><td>{!! $toman($movement->charge) !!}</td>
+                            <td>{!! $toman($movement->rent) !!}</td>
+                            <td>{!! $toman($movement->deposit) !!} @if($movement->unallocated)<small class="d-block">تخصیص‌نیافته {!! $toman($movement->unallocated) !!}</small>@endif</td>
+                            <td>{!! $toman($movement->charge) !!} @if($movement->kind === 'deposit_due')<small class="d-block">تعهد افزایش ودیعه</small>@endif</td>
                             <td>@if($movement->transaction_group_id && !$movement->voided_at)<a href="{{ route('transactions.show', $movement->transaction_group_id) }}">نمایش تراکنش</a>@else — @endif</td>
                             <td>
                                 @if($movement->voided_at)
                                     ابطال‌شده <small class="d-block">{{ $movement->void_reason }}</small>
                                 @elseif($canEdit)
+                                    @if($movement->kind === 'pending')<strong class="text-warning-emphasis">در انتظار تطبیق</strong>@endif
                                     <details>
                                         <summary>ابطال</summary>
                                         <form method="post" class="mt-2" action="{{ route('property.movements.void', [$lease->id, $movement->id]) }}">
@@ -117,7 +137,7 @@
                                         </form>
                                     </details>
                                 @else
-                                    ثبت‌شده
+                                    {{ $movement->kind === 'pending' ? 'در انتظار تطبیق' : 'ثبت‌شده' }}
                                 @endif
                             </td>
                         </tr>

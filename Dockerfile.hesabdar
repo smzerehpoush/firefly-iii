@@ -1,4 +1,4 @@
-FROM node:24-alpine AS assets
+FROM --platform=$BUILDPLATFORM node:24-alpine AS assets
 WORKDIR /source
 COPY package.json package-lock.json ./
 COPY resources/assets/v3/ resources/assets/v3/
@@ -12,4 +12,5 @@ COPY database/migrations/ database/migrations/
 COPY resources/views/ resources/views/
 COPY routes/ routes/
 COPY public/hesabdar/ public/hesabdar/
+COPY bin/hesabdar-import.php bin/hesabdar-import.php
 COPY --from=assets /source/public/build/ public/build/
