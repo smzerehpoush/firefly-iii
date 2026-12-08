@@ -1,24 +1,33 @@
 @extends('layout.v3.session')
 @section('content')
-    <!-- TODO internals modal voor pagina settings -->
-    <!-- TODO wizard modal voor weet ik veel -->
-    <x-dashboard.boxes :start="$start" :end="$end"/>
+    @if(config('firefly.persian_calendar'))
+        <div class="hd-dashboard-top">
+            @include('components.dashboard.hesabdar-summary')
+            @include('components.dashboard.hesabdar-property', ['property' => $propertyOverview])
+        </div>
+    @else
+        <x-dashboard.boxes :start="$start" :end="$end"/>
+    @endif
 
-    <div class="row" x-data="index">
+    <div class="row hd-dashboard-details" x-data="index">
         <div class="col-lg-8 col-md-12 col-sm-12">
             <!--ACCOUNTS -->
-            <div class="card mb-2 card-outline">
+            <div class="card mb-2 card-outline hd-account-chart">
                 <div class="card-header">
-                    <div class="card-title"><a href="{{ route('accounts.index',['asset']) }}"
+                    @if(config('firefly.persian_calendar'))
+                        <div class="hd-panel-heading"><h2>روند موجودی حساب‌ها</h2><a href="{{ route('accounts.index', ['asset']) }}">همهٔ حساب‌ها <i class="bi bi-arrow-left" aria-hidden="true"></i></a></div>
+                    @else
+                        <div class="card-title"><a href="{{ route('accounts.index',['asset']) }}"
                                                title="{{ __('firefly.yourAccounts') }}">{{ __('firefly.yourAccounts') }}</a>
-                    </div>
+                        </div>
+                    @endif
                 </div>
                 <div class="card-body">
                     <div>
-                        <canvas id="accounts-chart" class="wide-chart" height="400" width="100%"></canvas>
+                        <canvas id="accounts-chart" class="wide-chart" height="310" width="100%"></canvas>
                     </div>
                 </div>
-                <div class="d-print-none card-footer text-end">
+                <div class="d-print-none card-footer text-end {{ config('firefly.persian_calendar') ? 'd-none' : '' }}">
                     <a href="{{ route('accounts.index',['asset']) }}" class="btn btn-primary btn-sm"><span
                             class="bi bi-cash"></span> {{ __('firefly.go_to_asset_accounts') }}</a>
                 </div>
@@ -81,6 +90,9 @@
             </div>
         </div>
         <div class="col-lg-4 col-md-12 col-sm-12" id="all_transactions">
+            @if(config('firefly.persian_calendar'))
+                <div class="hd-panel-heading hd-recent-heading"><h2>گردش‌های اخیر</h2><a href="{{ route('transactions.index', ['all']) }}">همهٔ تراکنش‌ها <i class="bi bi-arrow-left" aria-hidden="true"></i></a></div>
+            @endif
             <!--TRANSACTIONS -->
             @foreach($transactions as $data)
                 <div class="card card-outline mb-2">

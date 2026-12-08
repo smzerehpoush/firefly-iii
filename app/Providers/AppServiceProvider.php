@@ -57,7 +57,12 @@ final class AppServiceProvider extends ServiceProvider
         Schema::defaultStringLength(191);
         Lang::load('*', 'firefly', 'fa_IR');
         Lang::addLines([
-            'firefly.organization' => 'دسته‌بندی و ارزها',
+            'firefly.organization' => 'ساختار دفتر',
+            'firefly.transactions' => 'تراکنش‌ها',
+            'firefly.accounts' => 'حساب‌ها',
+            'firefly.reports' => 'گزارش‌ها',
+            'firefly.financial_control' => 'برنامه‌ریزی مالی',
+            'firefly.export_data_menu' => 'خروجی داده‌ها',
             'firefly.bills_to_pay' => 'پرداخت‌های پیش رو',
             'firefly.box_no_budgeted' => 'برای این دوره بودجه‌ای تعیین نشده است',
             'firefly.customRange' => 'بازهٔ دلخواه',

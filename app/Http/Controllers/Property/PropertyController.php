@@ -39,10 +39,23 @@ final class PropertyController extends Controller
         $leases = $this->leases($group)->orderByDesc('property_leases.starts_on')->get();
         $movements = DB::table('property_movements')->whereIn('lease_id', $leases->pluck('id'))->get()->groupBy('lease_id');
         $today = LeaseSchedule::today();
-        $balances = $leases->mapWithKeys(static fn (stdClass $lease): array => [$lease->id => LeaseSchedule::balance($lease, $movements->get($lease->id, []), $today)]);
+        $pending = $movements->map(static fn ($items): int => $items->where('kind', 'pending')->whereNull('voided_at')->count());
+        $active = $leases->filter(static fn (stdClass $lease): bool => $lease->starts_on <= $today && $lease->ends_on >= $today);
+        $review = $leases->filter(static fn (stdClass $lease): bool => $lease->ends_on >= $today && !(bool) $lease->automatic_rent);
+        $filters = ['all' => $leases, 'current' => $active, 'review' => $review,
+            'pending' => $leases->filter(static fn (stdClass $lease): bool => $pending->get($lease->id, 0) > 0)];
+        $filter = $request->query('filter', 'all');
+        $filter = is_string($filter) && isset($filters[$filter]) ? $filter : 'all';
+        $query = $request->query('q', '');
+        $query = is_string($query) ? trim(mb_substr($query, 0, 100)) : '';
+        $normalize = static fn (string $text): string => strtr(mb_strtolower($text), ['ي' => 'ی', 'ك' => 'ک', '‌' => ' ']);
+        $matches = $filters[$filter]->filter(static fn (stdClass $lease): bool => str_contains($normalize($lease->unit_name . ' ' . $lease->tenant_name), $normalize($query)));
+        $balances = $matches->mapWithKeys(static fn (stdClass $lease): array => [$lease->id => LeaseSchedule::balance($lease, $movements->get($lease->id, []), $today)]);
 
-        return view('property.index', ['title' => 'املاک و اجاره‌ها', 'units' => $units, 'tenants' => $tenants, 'leases' => $leases,
+        return view('property.index', ['title' => 'املاک و اجاره‌ها', 'units' => $units, 'tenants' => $tenants, 'leases' => $matches,
             'balances' => $balances, 'accounts' => $accounts->choices($group), 'canEdit' => $this->canWrite($group),
+            'filter' => $filter, 'query' => $query, 'today' => $today, 'pending' => $pending,
+            'totals' => ['all' => $leases->count(), 'current' => $active->count(), 'review' => $review->count(), 'pending' => $pending->sum()],
             'import' => DB::table('property_legacy_imports')->where('user_group_id', $group->id)->value('result')]);
     }
 
@@ -65,6 +78,7 @@ final class PropertyController extends Controller
 
         return view('property.show', ['title' => $contract->unit_name, 'subTitle' => $contract->tenant_name, 'lease' => $contract,
             'movements' => $movements, 'checks' => $checks, 'dueDates' => LeaseSchedule::dates($contract),
+            'operation' => $request->query('operation'),
             'balance' => LeaseSchedule::balance($contract, $movements, $today), 'today' => $today,
             'accounts' => $accounts->choices($group), 'canEdit' => $this->canWrite($group)]);
     }

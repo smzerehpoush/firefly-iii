@@ -1,26 +1,35 @@
 @extends('layout.v3.session', ['mainTitleIcon' => 'bi-buildings'])
 @section('breadcrumbs')
-    <div class="text-end"><a href="{{ route('property.index') }}">همهٔ املاک و قراردادها</a></div>
+    <div class="hd-page-action"><a href="{{ route('property.index') }}"><i class="bi bi-arrow-right" aria-hidden="true"></i> همهٔ قراردادها</a></div>
 @endsection
 @section('content')
     @php
-        $toman = static fn ($value) => format_amount_by_symbol($value, 'تومان', 0);
+        $toman = static fn ($value) => format_amount_by_symbol($value, 'تومان', 0, false);
         $dateLabel = static fn ($date) => $date ? \FireflyIII\Support\Calendar\PersianCalendar::format(\FireflyIII\Support\Property\LeaseSchedule::date($date)) : '—';
         $purposes = ['rent' => 'اجاره', 'deposit' => 'ودیعه', 'guarantee' => 'تضمین'];
         $statuses = ['pending' => 'در انتظار وصول', 'bounced' => 'برگشتی', 'collected' => 'وصول‌شده', 'returned' => 'پس‌داده‌شده'];
+        $actions = ['receipt' => ['ثبت دریافت', 'bi-arrow-down-left'], 'refund' => ['استرداد ودیعه', 'bi-arrow-up-right'], 'charge' => ['افزودن بدهی', 'bi-journal-plus']];
     @endphp
-    <section class="card mb-3">
+    <nav class="hd-contract-navigation" aria-label="بخش‌های پرونده">
+        <a href="#property-overview">خلاصه</a>
+        @if($canEdit)<a href="#property-actions">ثبت مالی</a>@endif
+        <a href="#property-checks">چک‌ها</a><a href="#property-history">گردش قرارداد</a>
+    </nav>
+    <section class="card hd-lease-overview" id="property-overview">
         <div class="card-body">
-            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
-                @foreach(['ماندهٔ بدهی' => $balance['debt'], 'ودیعهٔ نگهداری‌شده' => $balance['held'], 'اجارهٔ ماهانه' => $lease->monthly_rent,
-                    'ودیعهٔ توافق‌شده' => $lease->deposit_due, 'بستانکاری مستأجر' => $balance['credit']] as $label => $amount)
-                    <div class="col"><div class="border-bottom pb-2 d-flex justify-content-between gap-3"><strong>{{ $label }}</strong><span>{!! $toman($amount) !!}</span></div></div>
-                @endforeach
-                @foreach(['سررسید بعدی اجاره' => $balance['next'], 'شروع قرارداد' => $lease->starts_on, 'پایان قرارداد' => $lease->ends_on] as $label => $date)
-                    <div class="col"><div class="border-bottom pb-2 d-flex justify-content-between gap-3"><strong>{{ $label }}</strong><span>{{ $dateLabel($date) }}</span></div></div>
-                @endforeach
+            <div class="hd-lease-metrics">
+                <div class="hd-lease-main"><span>ماندهٔ بدهی</span><strong>{!! $toman($balance['debt']) !!}</strong></div>
+                <div><span>ودیعهٔ ثبت‌شده</span><strong>{!! $toman($balance['held']) !!}</strong></div>
+                <div><span>اجارهٔ ماهانه</span><strong>{!! $toman($lease->monthly_rent) !!}</strong></div>
+                <div><span>سررسید بعدی</span><strong>{{ $dateLabel($balance['next']) }}</strong></div>
             </div>
-            @if($lease->notes)<p>{{ $lease->notes }}</p>@endif
+            <dl class="hd-lease-details">
+                <div><dt>شروع قرارداد</dt><dd>{{ $dateLabel($lease->starts_on) }}</dd></div>
+                <div><dt>پایان قرارداد</dt><dd>{{ $dateLabel($lease->ends_on) }}</dd></div>
+                <div><dt>ودیعهٔ توافق‌شده</dt><dd>{!! $toman($lease->deposit_due) !!}</dd></div>
+                @if($balance['credit'] > 0)<div><dt>بستانکاری مستأجر</dt><dd>{!! $toman($balance['credit']) !!}</dd></div>@endif
+            </dl>
+            @if($lease->notes)<p class="hd-lease-note">{{ $lease->notes }}</p>@endif
             @if(!$lease->automatic_rent || !$lease->opening_deposit_known)
                 <div class="alert alert-info mt-3">
                     @if(!$lease->automatic_rent)<div>سررسیدهای جدید پس از تأیید قرارداد ایجاد می‌شوند. بدهی‌های ثبت‌شدهٔ قبلی در گردش آمده‌اند.</div>@endif
@@ -38,7 +47,7 @@
                     @endif
                 </div>
             @endif
-            <details class="mt-2">
+            <details class="hd-inline-details">
                 <summary>سررسیدهای قرارداد</summary>
                 <ul class="list-inline mt-2">
                     @foreach($dueDates as $date)
@@ -47,7 +56,7 @@
                 </ul>
             </details>
             @if($canEdit)
-                <details class="mt-2">
+                <details class="hd-inline-details">
                     <summary class="text-primary">ویرایش قرارداد</summary>
                     @include('property.lease-form')
                 </details>
@@ -55,24 +64,24 @@
         </div>
     </section>
     @if($canEdit)
-        <section class="card mb-3">
-            <div class="card-header"><h2 class="card-title">ثبت مالی</h2></div>
-            <div class="card-body">
-                @foreach(['receipt' => 'دریافت اجاره یا ودیعه', 'refund' => 'استرداد ودیعه', 'charge' => 'افزودن بدهی'] as $kind => $heading)
-                    <details class="mb-2" @if(old('kind') === $kind) open @endif>
-                        <summary class="text-primary">{{ $heading }}</summary>
-                        @include('property.movement-form', ['check' => null])
+        <section class="card hd-movement-actions" id="property-actions">
+            <div class="card-header hd-panel-heading"><h2>ثبت مالی</h2></div>
+            <div class="card-body hd-action-list">
+                @foreach($actions as $kind => [$heading, $icon])
+                    <details name="record-movement" @if(old('kind', $operation) === $kind) open @endif>
+                        <summary><i class="bi {{ $icon }}" aria-hidden="true"></i> {{ $heading }} <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+                        <div class="hd-action-editor">@include('property.movement-form', ['check' => null])</div>
                     </details>
                 @endforeach
             </div>
         </section>
     @endif
-    <section class="card mb-3">
-        <div class="card-header"><h2 class="card-title">چک‌ها</h2></div>
+    <section class="card mb-3 hd-checks" id="property-checks">
+        <div class="card-header hd-panel-heading"><h2>چک‌ها</h2></div>
         <div class="card-body">
             @forelse($checks as $check)
-                <details class="mb-2" @if((int) old('check_id') === (int) $check->id) open @endif>
-                    <summary><bdi>{{ $check->number }}</bdi> · {{ $purposes[$check->purpose] }} · {!! $toman($check->amount) !!} · {{ $dateLabel($check->due_on) }} · {{ $statuses[$check->status] }}</summary>
+                <details class="hd-check-entry" @if((int) old('check_id') === (int) $check->id) open @endif>
+                    <summary><strong><bdi>{{ $check->number }}</bdi> <small>{{ $purposes[$check->purpose] }}</small></strong><span>{!! $toman($check->amount) !!}</span><span>{{ $dateLabel($check->due_on) }}</span><span class="hd-status">{{ $statuses[$check->status] }}</span></summary>
                     @if($canEdit && $check->status !== 'collected')
                         @if($check->purpose !== 'guarantee' && in_array($check->status, ['pending', 'bounced'], true))
                             <details class="mt-2" @if((int) old('check_id') === (int) $check->id) open @endif>
@@ -109,8 +118,8 @@
             @endif
         </div>
     </section>
-    <section class="card mb-3">
-        <div class="card-header"><h2 class="card-title">گردش قرارداد</h2></div>
+    <section class="card mb-3 hd-contract-history" id="property-history">
+        <div class="card-header hd-panel-heading"><h2>گردش قرارداد</h2></div>
         <div class="table-responsive">
             <table class="table table-hover mb-0" aria-label="گردش قرارداد">
                 <thead><tr><th>تاریخ</th><th>شرح</th><th>دریافت اجاره</th><th>تغییر ودیعه</th><th>بدهی افزوده</th><th>تراکنش</th><th>وضعیت</th></tr></thead>
@@ -148,4 +157,7 @@
             </table>
         </div>
     </section>
+@endsection
+@section('scripts')
+    @vite(['js/pages/generic.js'])
 @endsection

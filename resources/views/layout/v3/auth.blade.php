@@ -14,7 +14,7 @@
     please visit the following page: https://bit.ly/FF3-broken-base-href
     -->
     <base href="{{ route('index', null, true) }}/">
-    <title>{{ __('firefly.login_page_title')  }}</title>
+    <title>{{ config('firefly.persian_calendar') ? 'ورود به حسابدار' : __('firefly.login_page_title') }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes"/>
     <meta name="theme-color" content="#007bff" media="(prefers-color-scheme: light)"/>
     <meta name="theme-color" content="#1a1a1a" media="(prefers-color-scheme: dark)"/>
@@ -32,7 +32,17 @@
         <script nonce="{{ $JS_NONCE }}" src="{{ asset('hesabdar/calendar.js') . '?v=' . filemtime(public_path('hesabdar/calendar.js')) }}" defer></script>
     @endif
 </head>
-<body class="login-page bg-body-secondary">
+<body class="login-page bg-body-secondary {{ config('firefly.persian_calendar') ? 'hd-auth' : '' }}">
+@if(config('firefly.persian_calendar'))
+<main class="hd-auth-layout">
+    <aside class="hd-auth-brand">
+        <div class="hd-auth-wordmark">@include('components.layout.hesabdar-brand')</div>
+        <h1>حساب‌ها و اجاره‌ها<br>در یک دفتر</h1>
+        <div class="hd-auth-ledger" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    </aside>
+    <div class="login-box hd-auth-box">@yield('content')</div>
+</main>
+@else
 <div class="login-box">
     <div class="login-logo">
         @if(true=== ($IS_DEMO_SITE ?? false))
@@ -42,6 +52,7 @@
     </div>
     @yield('content')
 </div>
+@endif
 @vite(['js/pages/blank.js'])
 @yield('scripts')
 

@@ -34,6 +34,7 @@ use FireflyIII\Http\Middleware\Installer;
 use FireflyIII\Repositories\Account\AccountRepositoryInterface;
 use FireflyIII\Repositories\Bill\BillRepositoryInterface;
 use FireflyIII\Support\Facades\Preferences;
+use FireflyIII\Support\Property\PropertyOverview;
 use FireflyIII\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -193,6 +194,7 @@ final class HomeController extends Controller
             'end'          => $end,
             'today'        => $today,
             'pageTitle'    => $pageTitle,
+            'propertyOverview' => config('firefly.persian_calendar') ? app(PropertyOverview::class)->forUser($user, $today->toDateString()) : [],
         ]);
     }
 }

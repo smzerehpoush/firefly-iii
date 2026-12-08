@@ -15,7 +15,9 @@
     -->
     <base href="{{ route('index', null, true) }}/">
     <title>
-        @if('' !== (string)($pageTitle ?? ''))
+        @if(config('firefly.persian_calendar') && request()->routeIs('index', 'home'))
+            خانه »
+        @elseif('' !== (string)($pageTitle ?? ''))
             {{ $pageTitle }} »
         @endif
         @if($subTitle ?? false && '' !== (string)$subTitle && '' === (string) ($pageTitle ?? ''))
@@ -24,7 +26,7 @@
         @if('Firefly III' !== $title)
             {{ $title }} »
         @endif
-        Firefly III
+        {{ config('firefly.persian_calendar') ? 'حسابدار' : 'Firefly III' }}
     </title>
     <!--begin::Theme Init (prevents flash of incorrect theme on load, #6043)-->
     <script nonce="{{ $JS_NONCE }}">
@@ -82,7 +84,7 @@
 </head>
 <!--end::Head-->
 <!--begin::Body-->
-<body class="fixed-header layout-fixed sidebar-mini sidebar-expand-lg sidebar-without-hover bg-body-tertiary">
+<body class="fixed-header layout-fixed sidebar-mini sidebar-expand-lg sidebar-without-hover bg-body-tertiary {{ request()->routeIs('index', 'home') ? 'hd-home' : '' }}">
 {{-- this entry is in the header so it's loaded early --}}
 <script type="text/javascript" nonce="{{ $JS_NONCE }}">
     var forceDemoOff = false;
@@ -101,10 +103,13 @@
             <!--begin::Start Navbar Links-->
             <ul class="navbar-nav">
                 <li class="nav-item">
-                    <a class="nav-link" data-lte-toggle="sidebar" href="#" role="button">
+                    <a class="nav-link" data-lte-toggle="sidebar" href="#" role="button" aria-label="{{ config('firefly.persian_calendar') ? 'منوی حسابدار' : 'Toggle navigation' }}">
                         <i class="bi bi-list"></i>
                     </a>
                 </li>
+                @if(config('firefly.persian_calendar'))
+                    <li class="nav-item hd-mobile-brand"><a href="{{ route('index') }}">حسابدار</a></li>
+                @endif
             </ul>
             <!--begin::End Navbar Links-->
             <ul class="navbar-nav ms-auto">
@@ -226,6 +231,9 @@
         <div class="sidebar-brand">
             <!--begin::Brand Link-->
             <a href="{{ route('index') }}" class="brand-link">
+                @if(config('firefly.persian_calendar'))
+                    @include('components.layout.hesabdar-brand')
+                @else
                 <!--begin::Brand Image-->
                 <img
                     src="./images/logo-session.png"
@@ -235,6 +243,7 @@
                 <!--end::Brand Image-->
                 <!--begin::Brand Text-->
                 <span class="brand-text fw-light">Firefly III</span>
+                @endif
                 <!--end::Brand Text-->
             </a>
             <!--end::Brand Link-->
@@ -277,10 +286,14 @@
                 <div class="row">
                     <div class="col-sm-6">
                         <h3 class="mb-0">
-                            <em class="bi {{ $mainTitleIcon }}"></em>
-                            {{ $pageTitle ?? $title ?? '(no title)' }}
+                            @if(config('firefly.persian_calendar') && request()->routeIs('index', 'home'))
+                                خانه
+                            @else
+                                <em class="bi {{ $mainTitleIcon }}"></em>
+                                {{ $pageTitle ?? $title ?? '(no title)' }}
+                            @endif
 
-                            @if($subTitle ?? false)
+                            @if(($subTitle ?? false) && !(config('firefly.persian_calendar') && request()->routeIs('index', 'home')))
                                 <small id="test-box" class="text-xs text-muted">@if(isset($subTitleIcon))
                                         <em class="bi {{ $subTitleIcon }}"></em>
                                     @endif{{$subTitle}}</small>
@@ -289,9 +302,11 @@
                     </div>
 
                     <div class="col-sm-6">
-                        @sectionMissing('breadcrumbs')
-                            {{ Breadcrumbs::render() }}
-                        @endif
+                        @unless(config('firefly.persian_calendar') && request()->routeIs('index', 'home'))
+                            @sectionMissing('breadcrumbs')
+                                {{ Breadcrumbs::render() }}
+                            @endif
+                        @endunless
                         @yield('breadcrumbs')
 
                     </div>

@@ -4,6 +4,7 @@
         $range = $navigation->getViewRange(true);
         $start = session('start');
         $end = session('end');
+        $periodLabel = \FireflyIII\Support\Calendar\PersianCalendar::format($start) . ' تا ' . \FireflyIII\Support\Calendar\PersianCalendar::format($end);
         $today = today(config('app.timezone'));
         $current = $navigation->startOfPeriod($today, $range);
         $previous = $navigation->startOfPeriod($navigation->subtractPeriod($start, $range), $range);
@@ -19,11 +20,12 @@
         ];
     @endphp
     <li class="nav-item dropdown" id="date-dropdown">
-        <button type="button" class="nav-link" data-bs-toggle="dropdown" aria-expanded="false">
-            <em class="bi bi-calendar"></em>
-            <span>{{ \FireflyIII\Support\Calendar\PersianCalendar::format($start) }} تا {{ \FireflyIII\Support\Calendar\PersianCalendar::format($end) }}</span>
+        <button type="button" class="nav-link" data-bs-toggle="dropdown" aria-expanded="false" aria-label="بازهٔ گزارش، {{ $periodLabel }}">
+            <em class="bi bi-calendar" aria-hidden="true"></em>
+            <span class="d-none d-md-inline">{{ $periodLabel }}</span><span class="d-md-none" aria-hidden="true">بازه</span>
         </button>
         <ul class="dropdown-menu">
+            <li class="dropdown-header d-md-none">{{ $periodLabel }}</li>
             @foreach($choices as $label => [$from, $to])
                 <li>
                     <form action="{{ route('daterange') }}?redirect=true" method="post">

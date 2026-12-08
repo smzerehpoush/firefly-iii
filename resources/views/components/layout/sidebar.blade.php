@@ -2,7 +2,7 @@
     class="nav sidebar-menu flex-column"
     data-lte-toggle="treeview"
     role="navigation"
-    aria-label="Main navigation"
+    aria-label="{{ config('firefly.persian_calendar') ? 'منوی اصلی' : 'Main navigation' }}"
     data-accordion="false"
     id="navigation"
     x-data="sidebar"
@@ -30,14 +30,20 @@
     </li>
     <li class="nav-item">
         <a title="{{ __('firefly.dashboard') }}" href="{{ route('index') }}" class="nav-link {{ menu_item_active('index') }}">
-            <em title="{{ __('firefly.dashboard') }}" class="nav-icon bi bi-speedometer"></em>
-            <p>{{ __('firefly.dashboard') }}</p>
+            <em title="{{ __('firefly.dashboard') }}" class="nav-icon bi bi-house-door"></em>
+            <p>{{ config('firefly.persian_calendar') ? 'خانه' : __('firefly.dashboard') }}</p>
         </a>
     </li>
     <li class="nav-item">
         <a href="{{ route('property.index') }}" class="nav-link {{ menu_item_active_partial('property.') }}">
             <em class="nav-icon bi bi-buildings" aria-hidden="true"></em>
             <p>{{ app()->getLocale() === 'fa_IR' ? 'املاک و اجاره‌ها' : 'Properties and leases' }}</p>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a title="{{ __('firefly.reports') }}" href="{{ route('reports.index') }}" class="nav-link {{ menu_item_active_partial('reports.') }}">
+            <em title="{{ __('firefly.reports') }}" class="nav-icon bi bi-bar-chart"></em>
+            <p>{{ __('firefly.reports') }}</p>
         </a>
     </li>
     <li class="nav-header text-uppercase">{{ __('firefly.financial_control') }}</li>
@@ -232,12 +238,6 @@
             </span>
         </li>
     @endif
-    <li class="nav-item">
-        <a title="{{ __('firefly.reports') }}" href="{{ route('reports.index') }}" class="nav-link {{ menu_item_active_partial('reports.') }}">
-            <em title="{{ __('firefly.reports') }}" class="nav-icon bi bi-bar-chart"></em>
-            <p>{{ __('firefly.reports') }}</p>
-        </a>
-    </li>
     <li class="nav-item">
         <a title="{{ __('firefly.export_data_menu') }}" href="{{ route('export.index') }}" class="nav-link {{ menu_item_active_partial('export.') }}">
             <em title="{{ __('firefly.export_data_menu') }}" class="nav-icon bi bi-upload"></em>

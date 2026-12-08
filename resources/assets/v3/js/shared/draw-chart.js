@@ -299,6 +299,34 @@ function drawMultiCurrencyStackedColumnChart(url, holder, anonymous, colorData) 
         });
 }
 
+function skinAccountChart(options, data, axes) {
+    const theme = getComputedStyle(document.documentElement);
+    const muted = theme.getPropertyValue('--hd-muted').trim();
+    const line = theme.getPropertyValue('--hd-line').trim();
+    const font = { family: 'Vazirmatn, sans-serif', size: 10 };
+    const colors = ['#486bdf', '#219783', '#bd7370', '#8e6ccd', '#b88036'];
+    const axisIds = Object.keys(axes);
+
+    options.scales.x.reverse = true;
+    options.scales.x.border = { display: false };
+    options.scales.x.ticks = { color: muted, font, maxTicksLimit: 7, maxRotation: 0, autoSkip: true, padding: 8 };
+    options.plugins.tooltip.rtl = true;
+    options.plugins.tooltip.titleFont = font;
+    options.plugins.tooltip.bodyFont = font;
+    axisIds.forEach((id, index) => {
+        const axis = axes[id];
+        axis.position = index % 2 === 0 ? 'right' : 'left';
+        axis.border = { display: false };
+        axis.grid = { color: line, drawTicks: false, drawOnChartArea: index === 0 };
+        Object.assign(axis.ticks, { color: muted, font, padding: 8, maxTicksLimit: 5 });
+    });
+    data.datasets.forEach((dataset, index) => {
+        const color = colors[index % colors.length];
+        Object.assign(dataset, { borderColor: color, backgroundColor: `${color}26`, fill: data.datasets.length === 1,
+            borderWidth: 2.4, pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 12 });
+    });
+}
+
 function drawMultiCurrencyLineChart(url, holder, anonymous, drawTodayMarker, colorData) {
     document.getElementById(holder).classList.remove("general-chart-error");
     window.axios
@@ -314,6 +342,10 @@ function drawMultiCurrencyLineChart(url, holder, anonymous, drawTodayMarker, col
 
             // make custom options set.
             let options = structuredClone(defaultChartOptions);
+            const hesabdarChart = holder === 'accounts-chart' && document.documentElement.classList.contains('hesabdar-rtl');
+            const dateLabel = hesabdarChart
+                ? new Intl.DateTimeFormat('fa-IR-u-ca-persian', { day: 'numeric', month: 'short', timeZone: 'Asia/Tehran' })
+                : null;
 
             // prep "today" marker.
             let today = new Date();
@@ -353,9 +385,9 @@ function drawMultiCurrencyLineChart(url, holder, anonymous, drawTodayMarker, col
                                     drawTodayIndex = labelCount;
                                 }
                                 // add the label to the array
-                                data.labels.push(
-                                    formatDate(date, i18next.t("config.month_and_day_fns", { lng: locale }), locale),
-                                );
+                                data.labels.push(dateLabel
+                                    ? dateLabel.format(date)
+                                    : formatDate(date, i18next.t("config.month_and_day_fns", { lng: locale }), locale));
                             }
                         }
                     }
@@ -431,12 +463,15 @@ function drawMultiCurrencyLineChart(url, holder, anonymous, drawTodayMarker, col
             if (colorData) {
                 data = colorizeAllData(data);
             }
+            if (hesabdarChart) {
+                skinAccountChart(options, data, axes);
+            }
 
             // add a marker to the chart if defined.
             if (drawTodayMarker && "" !== drawTodayLabel) {
                 let locale = window.store.get("locale");
                 let language = window.store.get("language");
-                let markDate = formatDate(
+                let markDate = hesabdarChart ? drawTodayIndex - 1 : formatDate(
                     new Date(drawTodayLabel),
                     i18next.t("config.month_and_day_fns", { lng: locale }),
                     locale,
@@ -459,14 +494,15 @@ function drawMultiCurrencyLineChart(url, holder, anonymous, drawTodayMarker, col
                             xMin: markDate,
                             xMax: markDate,
                             display: true,
-                            borderColor: "rgb(255, 0, 0)",
+                            borderColor: hesabdarChart ? '#879ddb' : "rgb(255, 0, 0)",
                             borderWidth: 1,
+                            borderDash: hesabdarChart ? [4, 4] : [],
                             label: {
                                 xAdjust: xAdjust,
                                 content: today,
                                 enabled: true,
                                 display: true,
-                                position: "center",
+                                position: hesabdarChart ? 'start' : 'center',
                             },
                         },
                     },

@@ -1,9 +1,14 @@
 <!-- begin create menu -->
 <li class="nav-item dropdown">
-    <a class="nav-link" id="create-menu" data-bs-toggle="dropdown" href="#" aria-expanded="false">
-        <em class="bi bi-plus-circle"></em>
+    <a class="nav-link" id="create-menu" data-bs-toggle="dropdown" href="#" aria-expanded="false" aria-label="{{ config('firefly.persian_calendar') ? 'ثبت جدید' : __('firefly.create') }}">
+        <em class="bi bi-plus-lg" aria-hidden="true"></em>
+        @if(config('firefly.persian_calendar'))<span>ثبت جدید</span>@endif
     </a>
     <div class="dropdown-menu dropdown-menu-lg dropdown-menu-end">
+        @if(config('firefly.persian_calendar'))
+            <a href="{{ route('property.index', ['filter' => 'current']) }}" class="dropdown-item"><i class="bi bi-buildings" aria-hidden="true"></i> ثبت اجاره یا ودیعه</a>
+            <div class="dropdown-divider"></div>
+        @endif
 
 
 

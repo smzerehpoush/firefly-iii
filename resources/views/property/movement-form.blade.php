@@ -30,5 +30,5 @@
             </div>
         </details>
     @endif
-    <div class="col-12"><button class="btn btn-primary" type="submit">ثبت</button></div>
+    <div class="col-12"><button class="btn btn-primary" type="submit">{{ match($kind) { 'receipt' => 'ثبت دریافت', 'refund' => 'ثبت استرداد', 'charge' => 'ثبت بدهی', 'collection' => 'ثبت وصول چک' } }}</button></div>
 </form>
