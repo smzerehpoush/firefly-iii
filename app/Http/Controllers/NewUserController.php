@@ -96,9 +96,10 @@ final class NewUserController extends Controller
         // Store currency preference from input:
         $currency      = $currencyRepository->find((int) $request->input('amount_currency_id_bank_balance'));
 
-        // if is null, set to EUR:
+        // Fall back to the installation's currency.
         if (!$currency instanceof TransactionCurrency) {
-            $currency = $currencyRepository->findByCode('EUR');
+            $currency = $currencyRepository->findByCode((string) config('firefly.default_currency', 'EUR'))
+                ?? $currencyRepository->findByCode('EUR');
         }
         $currencyRepository->enable($currency);
 

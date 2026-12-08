@@ -227,7 +227,7 @@ final class CategoryReportController extends Controller
                         'currency_id'     => $journalData['currency_id'],
                         'entries'         => $this->makeEntries($start, $end),
                     ];
-                    $key                                   = $journal['date']->isoFormat($format);
+                    $key                                   = Navigation::periodLabel($journal['date'], $format);
                     $chartData[$spentKey]['entries'][$key] ??= '0';
                     $chartData[$spentKey]['entries'][$key] = bcadd($chartData[$spentKey]['entries'][$key], $journalData['amount']);
                 }
@@ -253,7 +253,7 @@ final class CategoryReportController extends Controller
                         'currency_id'     => $journalData['currency_id'],
                         'entries'         => $this->makeEntries($start, $end),
                     ];
-                    $key                                   = $journal['date']->isoFormat($format);
+                    $key                                   = Navigation::periodLabel($journal['date'], $format);
                     $chartData[$spentKey]['entries'][$key] ??= '0';
                     $chartData[$spentKey]['entries'][$key] = bcadd($chartData[$spentKey]['entries'][$key], $journalData['amount']);
                 }
@@ -332,7 +332,7 @@ final class CategoryReportController extends Controller
         $currentStart   = clone $start;
         while ($currentStart <= $end) {
             $currentEnd   = Navigation::endOfPeriod($currentStart, $preferredRange);
-            $key          = $currentStart->isoFormat($format);
+            $key          = Navigation::periodLabel($currentStart, $format);
             $return[$key] = '0';
             $currentStart = clone $currentEnd;
             $currentStart->addDay()->startOfDay();

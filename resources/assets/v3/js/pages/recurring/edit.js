@@ -27,6 +27,7 @@ import { createButtonSwitcher } from "./shared/create-button-switcher.js";
 import { switchTransactionType } from "./shared/switch-transaction-type.js";
 import { respondToFirstDateChange } from "./shared/respond-to-first-date-change.js";
 import { respondToRepetitionEnd } from "./shared/respond-to-repetition-end.js";
+import { renderPersianPreview } from "./shared/persian-preview.js";
 import { Calendar } from "fullcalendar";
 import themePlugin from "fullcalendar/themes/monarch";
 import dayGridPlugin from "fullcalendar/daygrid";
@@ -56,6 +57,8 @@ let edit = function () {
                 .getElementById("ffInput_repetition_end")
                 .addEventListener("change", respondToRepetitionEnd.bind(this));
 
+            document.getElementById("calendar-link").addEventListener("click", this.showRepCalendar.bind(this));
+            if (document.documentElement.classList.contains("hesabdar-rtl")) return;
             let calendarEl = document.getElementById("recurring_calendar");
             this.calendar = new Calendar(calendarEl, {
                 plugins: [themePlugin, dayGridPlugin, timeGridPlugin, listPlugin],
@@ -66,13 +69,13 @@ let edit = function () {
                 },
             });
             this.calendar.render();
-            document.getElementById("calendar-link").addEventListener("click", this.showRepCalendar.bind(this));
         },
 
         showRepCalendar() {
             let eventsUrl = document.getElementById("eventsUrl").value;
             // pre-append URL with repetition info:
             let newEventsUrl = eventsUrl + "?type=" + document.getElementById("ffInput_repetition_type").value;
+            newEventsUrl += "&recurrence_id=" + document.getElementById("recurrenceId").value;
             newEventsUrl += "&skip=" + document.getElementById("ffInput_skip").value;
             newEventsUrl += "&ends=" + document.getElementById("ffInput_repetition_end").value;
             newEventsUrl += "&end_date=" + document.getElementById("ffInput_repeat_until").value;
@@ -80,9 +83,12 @@ let edit = function () {
             newEventsUrl += "&first_date=" + document.getElementById("ffInput_first_date").value;
             newEventsUrl += "&weekend=" + document.getElementById("ffInput_weekend").value;
 
-            let eventSource = new EventSource(newEventsUrl);
+            if (this.calendar === null) {
+                void renderPersianPreview(newEventsUrl, document.getElementById("recurring_calendar"));
+                return false;
+            }
             this.calendar.removeAllEventSources();
-            this.calendar.addEventSource(eventSource);
+            this.calendar.addEventSource(newEventsUrl);
             //$('#calendarModal').modal('show');
 
             return false;

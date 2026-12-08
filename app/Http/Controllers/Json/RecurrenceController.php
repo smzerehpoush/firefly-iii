@@ -25,6 +25,8 @@ declare(strict_types=1);
 namespace FireflyIII\Http\Controllers\Json;
 
 use Carbon\Carbon;
+use FireflyIII\Models\Recurrence;
+use FireflyIII\Support\Calendar\PersianCalendar;
 use Carbon\Exceptions\InvalidFormatException;
 use FireflyIII\Exceptions\FireflyException;
 use FireflyIII\Http\Controllers\Controller;
@@ -136,6 +138,11 @@ final class RecurrenceController extends Controller
         $repetition->repetition_moment = $repetitionMoment;
         $repetition->repetition_skip   = $skip;
         $repetition->weekend           = $weekend;
+        $existing = $request->filled('recurrence_id') ? auth()->user()?->recurrences()->find($request->integer('recurrence_id')) : null;
+        if ($existing instanceof Recurrence) {
+            $existing->first_date = $actualStart;
+            $repetition->setRelation('recurrence', $existing);
+        }
         $actualEnd                     = clone $endDate;
 
         if ('until_date' === $endsAt) {
@@ -196,11 +203,15 @@ final class RecurrenceController extends Controller
         if ($date > $today || 'true' === (string) $request->input('past')) {
             Log::debug('Will fill dropdown.');
             $weekly     = sprintf('weekly,%s', $date->dayOfWeekIso);
-            $monthly    = sprintf('monthly,%s', $date->day);
+            $existing = $request->filled('recurrence_id') ? auth()->user()?->recurrences()->find($request->integer('recurrence_id')) : null;
+            $persian = $existing instanceof Recurrence ? 'persian' === $existing->calendar : PersianCalendar::enabled();
+            $day = $persian ? PersianCalendar::parts($date)[2] : $date->day;
+            $ordinal = $persian ? intdiv($day - 1, 7) + 1 : $date->weekOfMonth;
+            $monthly = sprintf('monthly,%s', $day);
             $dayOfWeek  = (string) trans(sprintf('config.dow_%s', $date->dayOfWeekIso));
-            $ndom       = sprintf('ndom,%s,%s', $date->weekOfMonth, $date->dayOfWeekIso);
+            $ndom       = sprintf('ndom,%s,%s', $ordinal, $date->dayOfWeekIso);
             $yearly     = sprintf('yearly,%s', $date->format('Y-m-d'));
-            $yearlyDate = $date->isoFormat((string) trans('config.month_and_day_no_year_js', [], $locale));
+            $yearlyDate = $persian ? PersianCalendar::format($date, 'd MMMM') : $date->isoFormat((string) trans('config.month_and_day_no_year_js', [], $locale));
             $result     = [
                 'daily'  => ['label' => (string) trans('firefly.recurring_daily'), 'selected' => str_starts_with($preSelected, 'daily')],
                 $weekly  => [
@@ -208,11 +219,11 @@ final class RecurrenceController extends Controller
                     'selected' => str_starts_with($preSelected, 'weekly'),
                 ],
                 $monthly => [
-                    'label'    => (string) trans('firefly.recurring_monthly', ['dayOfMonth' => $date->day]),
+                    'label'    => (string) trans('firefly.recurring_monthly', ['dayOfMonth' => $day]),
                     'selected' => str_starts_with($preSelected, 'monthly'),
                 ],
                 $ndom    => [
-                    'label'    => (string) trans('firefly.recurring_ndom', ['weekday' => $dayOfWeek, 'dayOfMonth' => $date->weekOfMonth]),
+                    'label'    => (string) trans('firefly.recurring_ndom', ['weekday' => $dayOfWeek, 'dayOfMonth' => $ordinal]),
                     'selected' => str_starts_with($preSelected, 'ndom'),
                 ],
                 $yearly  => [

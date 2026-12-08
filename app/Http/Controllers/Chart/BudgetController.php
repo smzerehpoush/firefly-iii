@@ -523,7 +523,7 @@ final class BudgetController extends Controller
         $currentStart   = clone $start;
         while ($currentStart <= $end) {
             $currentStart                    = Navigation::startOfPeriod($currentStart, $preferredRange);
-            $title                           = $currentStart->isoFormat($titleFormat);
+            $title                           = Navigation::periodLabel($currentStart, $titleFormat);
             $currentEnd                      = Navigation::endOfPeriod($currentStart, $preferredRange);
 
             // default limit is no limit:
@@ -576,7 +576,7 @@ final class BudgetController extends Controller
         $preferredRange = Navigation::preferredRangeFormat($start, $end);
         while ($currentStart <= $end) {
             $currentEnd        = Navigation::endOfPeriod($currentStart, $preferredRange);
-            $title             = $currentStart->isoFormat($titleFormat);
+            $title             = Navigation::periodLabel($currentStart, $titleFormat);
             $sum               = $this->nbRepository->sumExpenses($currentStart, $currentEnd, $accounts, $currency);
             $amount            = Steam::positive($sum[$currency->id]['sum'] ?? '0');
             $chartData[$title] = Steam::bcround($amount, $currency->decimal_places);

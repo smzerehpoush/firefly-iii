@@ -28,6 +28,7 @@ use Carbon\Carbon;
 use FireflyIII\Exceptions\FireflyException;
 use FireflyIII\Support\Facades\AppConfiguration;
 use FireflyIII\Support\Facades\Navigation;
+use FireflyIII\Support\Calendar\PersianCalendar;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -95,7 +96,9 @@ trait GetConfigurationData
 
         /** @var Carbon $first */
         $first          = session('first');
-        $title          = sprintf('%s - %s', $start->isoFormat($this->monthAndDayFormat), $end->isoFormat($this->monthAndDayFormat));
+        $title          = PersianCalendar::enabled()
+            ? sprintf('%s تا %s', PersianCalendar::format($start), PersianCalendar::format($end))
+            : sprintf('%s - %s', $start->isoFormat($this->monthAndDayFormat), $end->isoFormat($this->monthAndDayFormat));
         $isCustom       = true === session('is_custom_range', false);
         $today          = today(config('app.timezone'));
         $ranges         = [
@@ -148,19 +151,19 @@ trait GetConfigurationData
         $ranges[$index] = [$thirty, new Carbon()];
 
         // month to date:
-        $monthBegin     = today(config('app.timezone'))->startOfMonth();
+        $monthBegin     = Navigation::startOfPeriod($today, '1M');
         $index          = (string) trans('firefly.month_to_date');
         $ranges[$index] = [$monthBegin, new Carbon()];
 
         // year to date:
-        $yearBegin      = today(config('app.timezone'))->startOfYear();
+        $yearBegin      = Navigation::startOfPeriod($today, '1Y');
         $index          = (string) trans('firefly.year_to_date');
         $ranges[$index] = [$yearBegin, new Carbon()];
 
         // previous year:
-        $yearBegin      = today(config('app.timezone'))->subYear()->startOfYear();
+        $yearBegin      = Navigation::startOfPeriod(Navigation::subtractPeriod($today, '1Y'), '1Y');
         $index          = (string) trans('firefly.previous_year', ['year' => $yearBegin->year]);
-        $ranges[$index] = [$yearBegin, $yearBegin->clone()->endOfYear()];
+        $ranges[$index] = [$yearBegin, Navigation::endOfPeriod($yearBegin, '1Y')];
 
         // everything
         $index          = (string) trans('firefly.everything');

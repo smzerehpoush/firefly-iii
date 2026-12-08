@@ -1,0 +1,23 @@
+services:
+  firefly:
+    build:
+      context: .
+      dockerfile: Dockerfile.hesabdar
+    ports:
+      - "127.0.0.1:${FIREFLY_PORT:-3480}:8080"
+    environment:
+      APP_KEY: ${FIREFLY_APP_KEY:?Set FIREFLY_APP_KEY to a random 32-byte key}
+      APP_URL: http://127.0.0.1:${FIREFLY_PORT:-3480}
+      DB_CONNECTION: sqlite
+      DEFAULT_LANGUAGE: fa_IR
+      DEFAULT_CURRENCY: IRT
+      DEFAULT_LOCALE: equal
+      TZ: Asia/Tehran
+      FIREFLY_PERSIAN_CALENDAR: "true"
+      FIREFLY_PROPERTY_SYNC: "true"
+    volumes:
+      - firefly_upload:/var/www/html/storage/upload
+      - firefly_database:/var/www/html/storage/database
+volumes:
+  firefly_upload:
+  firefly_database:

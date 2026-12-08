@@ -22,6 +22,7 @@
 
 declare(strict_types=1);
 
+use FireflyIII\Api\V1\Controllers\Hesabdar\PropertyLedgerController;
 use FireflyIII\Api\V1\Controllers\System\CronController;
 use FireflyIII\Api\V1\Controllers\System\ReleaseNotesController;
 use Illuminate\Support\Facades\Route;
@@ -40,6 +41,9 @@ use function Safe\define;
 if (!defined('DATEFORMAT')) {
     define('DATEFORMAT', '(19|20)[0-9]{2}-?[0-9]{2}-?[0-9]{2}');
 }
+
+Route::put('v1/hesabdar/property-ledger/{source}', [PropertyLedgerController::class, 'sync'])
+    ->whereUuid('source')->name('api.v1.hesabdar.property-ledger');
 
 // API route for cron
 Route::group(

@@ -27,6 +27,8 @@ namespace FireflyIII\Repositories\Recurring;
 use Carbon\Carbon;
 use FireflyIII\Exceptions\FireflyException;
 use FireflyIII\Factory\RecurrenceFactory;
+use FireflyIII\Support\Calendar\PersianCalendar;
+use FireflyIII\Support\Calendar\PersianRecurrence;
 use FireflyIII\Helpers\Collector\GroupCollectorInterface;
 use FireflyIII\Models\Note;
 use FireflyIII\Models\Preference;
@@ -276,6 +278,9 @@ final class RecurringRepository implements RecurringRepositoryInterface, UserGro
     #[Override]
     public function getOccurrencesInRange(RecurrenceRepetition $repetition, Carbon $start, Carbon $end): array
     {
+        if ($this->usesPersianMonths($repetition)) {
+            return $this->persianOccurrences($repetition, $start, $end);
+        }
         $occurrences = [];
         $mutator     = clone $start;
         $mutator->startOfDay();
@@ -404,6 +409,9 @@ final class RecurringRepository implements RecurringRepositoryInterface, UserGro
     public function getXOccurrences(RecurrenceRepetition $repetition, Carbon $date, int $count): array
     {
         $count       = clamp($count, 1, 100);
+        if ($this->usesPersianMonths($repetition)) {
+            return $this->persianOccurrences($repetition, $date, null, $count);
+        }
         $skipMod     = $repetition->repetition_skip + 1;
         $occurrences = [];
         if ('daily' === $repetition->repetition_type) {
@@ -435,6 +443,11 @@ final class RecurringRepository implements RecurringRepositoryInterface, UserGro
     #[Override]
     public function getXOccurrencesSince(RecurrenceRepetition $repetition, Carbon $date, Carbon $afterDate, int $count): array
     {
+        if ($this->usesPersianMonths($repetition)) {
+            $from = $afterDate->copy()->addDay()->startOfDay();
+
+            return $this->persianOccurrences($repetition, $from, $repetition->recurrence?->repeat_until, $count, $date);
+        }
         Log::debug('Now in getXOccurrencesSince()');
         $skipMod     = $repetition->repetition_skip + 1;
         $occurrences = [];
@@ -532,6 +545,14 @@ final class RecurringRepository implements RecurringRepositoryInterface, UserGro
             return (string) trans('firefly.recurring_ndom', ['weekday' => $dayOfWeek, 'dayOfMonth' => $parts[0]], $language);
         }
         if ('yearly' === $repetition->repetition_type) {
+            if ($this->usesPersianMonths($repetition)) {
+                $reference = $repetition->recurrence?->first_date ?? today(config('app.timezone'));
+                $moment = $repetition->solar_month_day ?? PersianRecurrence::yearlyPattern($repetition->repetition_moment, $reference);
+                [$month, $day] = array_map('intval', explode('-', $moment));
+                $date = PersianCalendar::date(1403, $month, $day, $reference);
+
+                return (string) trans('firefly.recurring_yearly', ['date' => PersianCalendar::format($date, 'd MMMM')], $language);
+            }
             $today       = today(config('app.timezone'))->endOfYear();
             $repDate     = Carbon::createFromFormat('Y-m-d', $repetition->repetition_moment);
             if (!$repDate instanceof Carbon) {
@@ -545,6 +566,36 @@ final class RecurringRepository implements RecurringRepositoryInterface, UserGro
         }
 
         return '';
+    }
+
+    private function usesPersianMonths(RecurrenceRepetition $repetition): bool
+    {
+        return in_array($repetition->repetition_type, ['monthly', 'ndom', 'yearly'], true)
+            && 'persian' === ($repetition->recurrence?->calendar ?? (PersianCalendar::enabled() ? 'persian' : 'gregorian'));
+    }
+
+    private function persianOccurrences(RecurrenceRepetition $repetition, Carbon $from, ?Carbon $until,
+        int $count = PHP_INT_MAX, ?Carbon $fallbackAnchor = null): array
+    {
+        $anchor = $repetition->recurrence?->first_date ?? $fallbackAnchor ?? $from;
+        $first = $from->copy()->startOfDay();
+        $result = [];
+        foreach (PersianRecurrence::dates($anchor->copy()->startOfDay(), $first->copy()->subDays(3),
+            $repetition->repetition_type, $repetition->repetition_moment, $repetition->repetition_skip + 1, $repetition->solar_month_day) as $date) {
+            if ($until instanceof Carbon && $date->gt($until->copy()->addDays(3))) {
+                break;
+            }
+            foreach ($this->filterWeekends($repetition, [$date]) as $candidate) {
+                if ($candidate->gte($first) && (!$until instanceof Carbon || $candidate->lte($until))) {
+                    $result[$candidate->format('Y-m-d')] = $candidate;
+                }
+            }
+            if (count($result) >= $count) {
+                break;
+            }
+        }
+
+        return array_values($result);
     }
 
     #[Override]

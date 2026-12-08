@@ -33,6 +33,7 @@ import { createButtonSwitcher } from "./shared/create-button-switcher.js";
 import { respondToFirstDateChange } from "./shared/respond-to-first-date-change.js";
 import { switchTransactionType } from "./shared/switch-transaction-type.js";
 import { respondToRepetitionEnd } from "./shared/respond-to-repetition-end.js";
+import { renderPersianPreview } from "./shared/persian-preview.js";
 // stylesheets
 import "fullcalendar/skeleton.css"; // ALWAYS NEED SKELETON
 import "fullcalendar/themes/monarch/theme.css"; // YOUR THEME
@@ -57,6 +58,8 @@ let create = function () {
                 .getElementById("ffInput_repetition_end")
                 .addEventListener("change", respondToRepetitionEnd.bind(this));
 
+            document.getElementById("calendar-link").addEventListener("click", this.showRepCalendar.bind(this));
+            if (document.documentElement.classList.contains("hesabdar-rtl")) return;
             let calendarEl = document.getElementById("recurring_calendar");
             this.calendar = new Calendar(calendarEl, {
                 plugins: [themePlugin, dayGridPlugin, timeGridPlugin, listPlugin],
@@ -67,7 +70,6 @@ let create = function () {
                 },
             });
             this.calendar.render();
-            document.getElementById("calendar-link").addEventListener("click", this.showRepCalendar.bind(this));
         },
         showRepCalendar() {
             let eventsUrl = document.getElementById("eventsUrl").value;
@@ -80,9 +82,12 @@ let create = function () {
             newEventsUrl += "&first_date=" + document.getElementById("ffInput_first_date").value;
             newEventsUrl += "&weekend=" + document.getElementById("ffInput_weekend").value;
 
-            let eventSource = new EventSource(newEventsUrl);
+            if (this.calendar === null) {
+                void renderPersianPreview(newEventsUrl, document.getElementById("recurring_calendar"));
+                return false;
+            }
             this.calendar.removeAllEventSources();
-            this.calendar.addEventSource(eventSource);
+            this.calendar.addEventSource(newEventsUrl);
             // $('#calendarModal').modal('show');
 
             return false;

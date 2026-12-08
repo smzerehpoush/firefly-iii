@@ -193,11 +193,12 @@
 
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ trans('firefly.close') }}</button>
                 </div>
             </div>
         </div>
     </div>
+    <input type="hidden" id="recurrenceId" value="{{ $recurrence->id }}" />
     <input type="hidden" id="repetitionType" value="{{ $currentRepType}}" />
     <input type="hidden" id="suggestUrl" value = "{{ route('recurring.suggest') }}" />
     <input type="hidden" id="eventsUrl" value = "{{ route('recurring.events') }}" />

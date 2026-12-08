@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ __('config.html_language') }}" data-lte-print="plain" data-lte-contrast="aa">
+<html lang="{{ __('config.html_language') }}" data-lte-print="plain" data-lte-contrast="aa" @if(config('firefly.persian_calendar')) dir="rtl" class="hesabdar-rtl" @endif>
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -75,6 +75,10 @@
     <!--end::Accessibility Features-->
 
 
+    @if(config('firefly.persian_calendar'))
+        <link rel="stylesheet" href="{{ asset('hesabdar/theme.css') . '?v=' . filemtime(public_path('hesabdar/theme.css')) }}">
+        <script nonce="{{ $JS_NONCE }}" src="{{ asset('hesabdar/calendar.js') . '?v=' . filemtime(public_path('hesabdar/calendar.js')) }}" defer></script>
+    @endif
 </head>
 <!--end::Head-->
 <!--begin::Body-->
@@ -438,14 +442,26 @@
     <div class="modal-dialog modal-lg">
         <form action="{{ route('daterange') }}?redirect=true" method="POST" id="daterange-form">
             <input name="_token" type="hidden" value="{{ csrf_token() }}">
+            @unless(config('firefly.persian_calendar'))
             <input type="hidden" name="start" value="" id="customStart"/>
+            @endunless
             <input type="hidden" name="_from" value="{{ $FF3_FROM }}" />
+            @unless(config('firefly.persian_calendar'))
             <input type="hidden" name="end" value="" id="customEnd"/>
+            @endunless
             <div class="modal-content">
                 <div class="modal-header">
                     <h4 class="modal-title">{{ __('firefly.customRange') }}</h4>
                 </div>
                 <div class="modal-body">
+                    @if(config('firefly.persian_calendar'))
+                        <label class="form-label">از تاریخ
+                            <input type="date" name="start" required value="{{ session('start')->format('Y-m-d') }}">
+                        </label>
+                        <label class="form-label">تا تاریخ
+                            <input type="date" name="end" required value="{{ session('end')->format('Y-m-d') }}">
+                        </label>
+                    @else
                     <style>
                         calendar-range {
                             svg {
@@ -532,6 +548,7 @@
                             </calendar-range>
                         </div>
                     </div>
+                    @endif
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('firefly.close') }}</button>

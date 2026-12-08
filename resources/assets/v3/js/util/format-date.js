@@ -93,7 +93,18 @@ const locales = {
 // it will format dates in whichever way is appropriate to the locale
 export default function (date, formatStr = "PP", locale) {
     if (typeof locale === "undefined") {
-        locale = window.__localeId__.replace("_", "").replace("-", "");
+        locale = (window.__localeId__ ?? document.documentElement.lang ?? "en-US").replace("_", "").replace("-", "");
+    }
+    const persian = document.documentElement.classList.contains("hesabdar-rtl");
+    // All native input/API/URL formats keep their ISO-compatible numeric spelling.
+    const wireFormat = /(?:y{1,4}(?:-?M+|-L+)-?d+)|xxx/.test(formatStr);
+    if (persian && !wireFormat && !Number.isNaN(new Date(date).valueOf())) {
+        const options = { timeZone: "Asia/Tehran", month: "short", day: "numeric", year: "numeric" };
+        if (formatStr.includes("HH")) {
+            options.hour = "2-digit";
+            options.minute = "2-digit";
+        }
+        return new Intl.DateTimeFormat("fa-IR-u-ca-persian", options).format(new Date(date));
     }
     let res = "(DATE ERROR)";
     try {

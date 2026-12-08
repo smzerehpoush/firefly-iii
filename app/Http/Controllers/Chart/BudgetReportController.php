@@ -179,7 +179,7 @@ final class BudgetReportController extends Controller
 
             foreach ($currency['budgets'] as $currentBudget) {
                 foreach ($currentBudget['transaction_journals'] as $journal) {
-                    $key                                   = $journal['date']->isoFormat($format);
+                    $key                                   = Navigation::periodLabel($journal['date'], $format);
                     $amount                                = Steam::positive($journal['amount']);
                     $chartData[$spentKey]['entries'][$key] ??= '0';
                     $chartData[$spentKey]['entries'][$key] = bcadd($chartData[$spentKey]['entries'][$key], $amount);
@@ -230,7 +230,7 @@ final class BudgetReportController extends Controller
         $currentStart   = clone $start;
         while ($currentStart <= $end) {
             $currentEnd   = Navigation::endOfPeriod($currentStart, $preferredRange);
-            $key          = $currentStart->isoFormat($format);
+            $key          = Navigation::periodLabel($currentStart, $format);
             $return[$key] = '0';
             $currentStart = clone $currentEnd;
             $currentStart->addDay()->startOfDay();

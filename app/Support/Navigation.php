@@ -29,6 +29,7 @@ use FireflyIII\Exceptions\IntervalException;
 use FireflyIII\Helpers\Fiscal\FiscalHelperInterface;
 use FireflyIII\Support\Calendar\Calculator;
 use FireflyIII\Support\Calendar\Periodicity;
+use FireflyIII\Support\Calendar\PersianCalendar;
 use FireflyIII\Support\Facades\Preferences;
 use FireflyIII\Support\Facades\Steam;
 use Illuminate\Support\Facades\Log;
@@ -133,7 +134,7 @@ final class Navigation
 
     public function daysUntilEndOfMonth(Carbon $date): int
     {
-        $endOfMonth = $date->copy()->endOfMonth();
+        $endOfMonth = PersianCalendar::enabled() ? PersianCalendar::end($date) : $date->copy()->endOfMonth();
 
         return (int) $date->diffInDays($endOfMonth, true);
     }
@@ -185,6 +186,19 @@ final class Navigation
 
     public function endOfPeriod(Carbon $end, string $repeatFreq): Carbon
     {
+        if (PersianCalendar::enabled() && null !== ($span = PersianCalendar::monthSpan($repeatFreq))) {
+            $today = today($end->timezone);
+            $limit = PersianCalendar::end($end, $span);
+            if (in_array($repeatFreq, ['MTD', 'QTD', 'YTD'], true)
+                && $today->betweenIncluded(PersianCalendar::start($end, $span), $limit)) {
+                return $today->endOfDay()->milli(0);
+            }
+
+            return $limit;
+        }
+        if (PersianCalendar::enabled() && in_array($repeatFreq, ['1W', 'week', 'weekly'], true)) {
+            return $end->copy()->endOfWeek(Carbon::FRIDAY)->milli(0);
+        }
         $currentEnd  = clone $end;
         // Log::debug(sprintf('Now in endOfPeriod("%s", "%s").', $currentEnd->toIso8601String(), $repeatFreq));
         if ('MTD' === $repeatFreq && $end->isFuture()) {
@@ -387,6 +401,11 @@ final class Navigation
 
     public function endOfX(Carbon $theCurrentEnd, string $repeatFreq, ?Carbon $maxDate): Carbon
     {
+        if (PersianCalendar::enabled() && null !== ($span = PersianCalendar::monthSpan($repeatFreq))) {
+            $end = PersianCalendar::end($theCurrentEnd, $span);
+
+            return $maxDate instanceof Carbon && $maxDate->lt($end) ? $maxDate->copy() : $end;
+        }
         $functionMap = [
             '1D'        => 'endOfDay',
             'daily'     => 'endOfDay',
@@ -447,6 +466,16 @@ final class Navigation
      */
     public function listOfPeriods(Carbon $start, Carbon $end): array
     {
+        if (PersianCalendar::enabled()) {
+            $range = $this->preferredRangeFormat($start, $end);
+            $format = $this->preferredCarbonFormat($start, $end);
+            $entries = [];
+            for ($date = $this->startOfPeriod($start, $range); $date->lte($end); $date = $this->addPeriod($date, $range)) {
+                $entries[$this->periodKey($date, $format)] = $this->periodShow($date, $range);
+            }
+
+            return $entries;
+        }
         $locale        = Steam::getLocale();
         // define period to increment
         $increment     = 'addDay';
@@ -482,6 +511,16 @@ final class Navigation
     public function nextDateByInterval(Carbon $epoch, Periodicity $periodicity, int $skipInterval = 0): Carbon
     {
         try {
+            if (PersianCalendar::enabled()) {
+                $span = PersianCalendar::monthSpan(strtolower($periodicity->name));
+                if ('HalfYearly' === $periodicity->name) {
+                    $span = 6;
+                }
+                if (null !== $span) {
+                    return PersianCalendar::addMonths($epoch, $span * ($skipInterval + 1));
+                }
+            }
+
             return $this->calculator->nextDateByInterval($epoch, $periodicity, $skipInterval);
         } catch (IntervalException $exception) {
             Log::warning($exception->getMessage(), ['exception' => $exception]);
@@ -500,6 +539,14 @@ final class Navigation
 
     public function periodShow(Carbon $theDate, string $repeatFrequency): string
     {
+        if (PersianCalendar::enabled()) {
+            return PersianCalendar::format($theDate, match (PersianCalendar::monthSpan($repeatFrequency)) {
+                12 => 'y',
+                1 => 'MMMM y',
+                3, 6 => 'MMMM y',
+                default => 'd MMMM y',
+            });
+        }
         $date      = clone $theDate;
         $formatMap = [
             '1D'      => (string) trans('config.specific_day_js'),
@@ -545,6 +592,9 @@ final class Navigation
      */
     public function preferredCarbonFormat(Carbon $start, Carbon $end): string
     {
+        if (PersianCalendar::enabled()) {
+            return match ($this->preferredRangeFormat($start, $end)) {'1Y' => 'Y', '1M' => 'Y-m', default => 'Y-m-d'};
+        }
         $format = 'Y-m-d';
         $diff   = $start->diffInMonths($end, true);
         // Log::debug(sprintf('preferredCarbonFormat(%s, %s) = %f', $start->format('Y-m-d'), $end->format('Y-m-d'), $diff));
@@ -583,6 +633,9 @@ final class Navigation
      */
     public function preferredCarbonLocalizedFormat(Carbon $start, Carbon $end): string
     {
+        if (PersianCalendar::enabled()) {
+            return 'persian:' . $this->preferredRangeFormat($start, $end);
+        }
         $locale = Steam::getLocale();
         $diff   = $start->diffInMonths($end, true);
         if ($diff >= 1.001 && $diff < 12.001) {
@@ -620,6 +673,13 @@ final class Navigation
      */
     public function preferredRangeFormat(Carbon $start, Carbon $end): string
     {
+        if (PersianCalendar::enabled()) {
+            return match (true) {
+                $end->gt(PersianCalendar::addMonths($start, 12)) => '1Y',
+                $end->gt(PersianCalendar::addMonths($start, 1)) => '1M',
+                default => '1D',
+            };
+        }
         $diff = $start->diffInMonths($end, true);
         if ($diff >= 1.001 && $diff < 12.001) {
             return '1M';
@@ -632,10 +692,22 @@ final class Navigation
         return '1D';
     }
 
-    /**
-     * If the date difference between start and end is less than a month, method returns "%Y-%m-%d". If the difference
-     * is less than a year, method returns "%Y-%m". If the date difference is larger, method returns "%Y".
-     */
+    public function periodKey(Carbon $date, string $format): string
+    {
+        if (PersianCalendar::enabled() && in_array($format, ['Y', 'Y-m'], true)) {
+            [$year, $month] = PersianCalendar::parts($date);
+
+            return 'Y' === $format ? (string) $year : sprintf('%04d-%02d', $year, $month);
+        }
+
+        return $date->format($format);
+    }
+
+    public function periodLabel(Carbon $date, string $format): string
+    {
+        return str_starts_with($format, 'persian:') ? $this->periodShow($date, substr($format, 8)) : $date->isoFormat($format);
+    }
+
     public function preferredSqlFormat(Carbon $start, Carbon $end): string
     {
         $diff = $start->diffInMonths($end, true);
@@ -652,6 +724,15 @@ final class Navigation
 
     public function startOfPeriod(Carbon $theDate, string $repeatFreq): Carbon
     {
+        if (PersianCalendar::enabled()) {
+            $span = PersianCalendar::monthSpan($repeatFreq);
+            if (null !== $span) {
+                return PersianCalendar::start($theDate, $span);
+            }
+            if (in_array($repeatFreq, ['1W', 'week', 'weekly'], true)) {
+                return $theDate->copy()->startOfWeek(Carbon::SATURDAY);
+            }
+        }
         $date         = clone $theDate;
         // Log::debug(sprintf('Now in startOfPeriod("%s", "%s")', $date->toIso8601String(), $repeatFreq));
         $functionMap  = [
@@ -731,6 +812,9 @@ final class Navigation
     public function subtractPeriod(Carbon $theDate, string $repeatFreq, ?int $subtract = null): Carbon
     {
         $subtract ??= 1;
+        if (PersianCalendar::enabled() && null !== ($span = PersianCalendar::monthSpan($repeatFreq))) {
+            return PersianCalendar::addMonths($theDate, -$span * $subtract);
+        }
         $date        = clone $theDate;
         // 1D 1W 1M 3M 6M 1Y
         $functionMap = [
@@ -822,6 +906,9 @@ final class Navigation
      */
     public function updateEndDate(string $range, Carbon $start): Carbon
     {
+        if (PersianCalendar::enabled() && ('1W' === $range || ('1Y' !== $range && null !== PersianCalendar::monthSpan($range)))) {
+            return '1W' === $range ? $start->copy()->endOfWeek(Carbon::FRIDAY)->milli(0) : $this->endOfPeriod($start, $range);
+        }
         Log::debug(sprintf('updateEndDate("%s", "%s")', $range, $start->format('Y-m-d')));
         $functionMap = ['1D' => 'endOfDay', '1W' => 'endOfWeek', '1M' => 'endOfMonth', '3M' => 'lastOfQuarter', 'custom' => 'startOfMonth']; // this only happens in test situations.
         $end         = clone $start;
@@ -869,6 +956,9 @@ final class Navigation
      */
     public function updateStartDate(string $range, Carbon $start): Carbon
     {
+        if (PersianCalendar::enabled() && ('1W' === $range || ('1Y' !== $range && null !== PersianCalendar::monthSpan($range)))) {
+            return $this->startOfPeriod($start, $range);
+        }
         Log::debug(sprintf('updateStartDate("%s", "%s")', $range, $start->format('Y-m-d')));
         $functionMap = [
             '1D'     => 'startOfDay',

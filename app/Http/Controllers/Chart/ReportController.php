@@ -177,7 +177,7 @@ final class ReportController extends Controller
         // loop. group by currency and by period.
         /** @var array $journal */
         foreach ($journals as $journal) {
-            $period                           = $journal['date']->format($format);
+            $period                           = Navigation::periodKey($journal['date'], $format);
             $journalData                      = $this->resolveJournalAmountAndCurrency($journal, $journal);
             $currencyId                       = $journalData['currency_id'];
             $currencySymbol                   = $journalData['currency_symbol'];
@@ -249,8 +249,8 @@ final class ReportController extends Controller
             Log::debug(sprintf('Start of sub-loop, current end is %s', $currentEnd->toW3cString()));
             while ($currentStart <= $currentEnd) {
                 Log::debug(sprintf('Current start: %s', $currentStart->toW3cString()));
-                $key          = $currentStart->format($format);
-                $title        = $currentStart->isoFormat($titleFormat);
+                $key          = Navigation::periodKey($currentStart, $format);
+                $title        = Navigation::periodLabel($currentStart, $titleFormat);
                 // #8663 make sure the period exists in the data previously collected.
                 if (array_key_exists($key, $currency)) {
                     $income['entries'][$title]  = Steam::bcround($currency[$key]['earned'] ?? '0', $currency['currency_decimal_places']);

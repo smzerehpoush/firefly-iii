@@ -270,7 +270,7 @@ final class CategoryController extends Controller
             foreach ($outSet['transaction_journals'] as $journal) {
                 $journalData                          = $this->resolveJournalAmountAndCurrency($journal, $currencyInfo);
                 $amount                               = $journalData['amount'];
-                $date                                 = $journal['date']->isoFormat($format);
+                $date                                 = Navigation::periodLabel($journal['date'], $format);
                 $chartData[$outKey]['entries'][$date] ??= '0';
 
                 $chartData[$outKey]['entries'][$date] = bcadd($amount, $chartData[$outKey]['entries'][$date]);
@@ -280,7 +280,7 @@ final class CategoryController extends Controller
             foreach ($inSet['transaction_journals'] as $journal) {
                 $journalData                         = $this->resolveJournalAmountAndCurrency($journal, $currencyInfo);
                 $amount                              = $journalData['amount'];
-                $date                                = $journal['date']->isoFormat($format);
+                $date                                = Navigation::periodLabel($journal['date'], $format);
                 $chartData[$inKey]['entries'][$date] ??= '0';
                 $chartData[$inKey]['entries'][$date] = bcadd($amount, $chartData[$inKey]['entries'][$date]);
             }

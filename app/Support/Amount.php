@@ -327,7 +327,8 @@ final class Amount
 
     public function getSystemCurrency(): TransactionCurrency
     {
-        $res = TransactionCurrency::query()->whereNull('deleted_at')->where('code', 'EUR')->first();
+        $res = TransactionCurrency::query()->where('code', (string) config('firefly.default_currency', 'EUR'))->first()
+            ?? TransactionCurrency::query()->where('code', 'EUR')->first();
         if (null === $res) {
             throw new FireflyException('Could not find system currency EUR.');
         }

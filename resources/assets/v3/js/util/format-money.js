@@ -29,7 +29,12 @@ export default function (amount, currencyCode) {
         console.warn("format-money: currencyCode is not a valid ISO 4217 code:", currencyCode);
         return "";
     }
-    let locale = window.__localeId__;
+    const locale = (window.__localeId__ ?? document.documentElement.lang ?? "en-US").replace("_", "-");
+    if (currencyCode === "IRT") {
+        const value = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(amount);
+
+        return value + (locale.startsWith("fa") ? " تومان" : " IRT");
+    }
     // console.log("Locale for formatting money:", locale);
     return Intl.NumberFormat(locale, {
         style: "currency",

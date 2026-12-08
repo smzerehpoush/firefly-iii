@@ -1,0 +1,15 @@
+FROM node:24-alpine AS assets
+WORKDIR /source
+COPY package.json package-lock.json ./
+COPY resources/assets/v3/ resources/assets/v3/
+RUN npm ci --no-audit --no-fund && npm run build --workspace=v3
+
+FROM fireflyiii/core:version-6.7.15
+WORKDIR /var/www/html
+COPY app/ app/
+COPY config/ config/
+COPY database/migrations/ database/migrations/
+COPY resources/views/ resources/views/
+COPY routes/ routes/
+COPY public/hesabdar/ public/hesabdar/
+COPY --from=assets /source/public/build/ public/build/

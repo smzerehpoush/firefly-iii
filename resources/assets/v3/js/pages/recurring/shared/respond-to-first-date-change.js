@@ -62,7 +62,7 @@ function respondToFirstDateChange() {
         preSelected = select.value;
     }
     api.get(suggestUrl, {
-        params: { date: date, pre_select: preSelected, past: "true" },
+        params: { date, pre_select: preSelected, past: "true", recurrence_id: document.getElementById("recurrenceId")?.value },
     })
         .then(parseRepetitionSuggestions)
         .catch(function () {

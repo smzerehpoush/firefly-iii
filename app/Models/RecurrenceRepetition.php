@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace FireflyIII\Models;
 
 use FireflyIII\Support\Models\ReturnsIntegerIdTrait;
+use FireflyIII\Support\Calendar\PersianRecurrence;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -46,6 +47,18 @@ final class RecurrenceRepetition extends Model
 
     #[Override]
     protected $table    = 'recurrences_repetitions';
+
+    protected static function booted(): void
+    {
+        self::saving(static function (self $repetition): void {
+            if (!$repetition->exists || $repetition->isDirty(['repetition_type', 'repetition_moment'])) {
+                $recurrence = $repetition->recurrence;
+                $repetition->solar_month_day = 'persian' === $recurrence?->calendar && 'yearly' === $repetition->repetition_type
+                    ? PersianRecurrence::yearlyPattern($repetition->repetition_moment, $recurrence->first_date ?? today(config('app.timezone')))
+                    : null;
+            }
+        });
+    }
 
     public function recurrenceId(): Attribute
     {

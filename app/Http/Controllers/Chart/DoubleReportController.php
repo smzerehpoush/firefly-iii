@@ -171,7 +171,7 @@ final class DoubleReportController extends Controller
             ];
 
             foreach ($currency['transaction_journals'] as $journal) {
-                $key                                   = $journal['date']->isoFormat($format);
+                $key                                   = Navigation::periodLabel($journal['date'], $format);
                 $amount                                = Steam::positive($journal['amount']);
                 $chartData[$spentKey]['entries'][$key] ??= '0';
                 $chartData[$spentKey]['entries'][$key] = bcadd($chartData[$spentKey]['entries'][$key], $amount);
@@ -193,7 +193,7 @@ final class DoubleReportController extends Controller
             ];
 
             foreach ($currency['transaction_journals'] as $journal) {
-                $key                                    = $journal['date']->isoFormat($format);
+                $key                                    = Navigation::periodLabel($journal['date'], $format);
                 $amount                                 = Steam::positive($journal['amount']);
                 $chartData[$earnedKey]['entries'][$key] ??= '0';
                 $chartData[$earnedKey]['entries'][$key] = bcadd($chartData[$earnedKey]['entries'][$key], $amount);
@@ -340,7 +340,7 @@ final class DoubleReportController extends Controller
         $currentStart   = clone $start;
         while ($currentStart <= $end) {
             $currentEnd   = Navigation::endOfPeriod($currentStart, $preferredRange);
-            $key          = $currentStart->isoFormat($format);
+            $key          = Navigation::periodLabel($currentStart, $format);
             $return[$key] = '0';
             $currentStart = clone $currentEnd;
             $currentStart->addDay()->startOfDay();

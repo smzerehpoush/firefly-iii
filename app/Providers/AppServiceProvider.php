@@ -27,6 +27,7 @@ use FireflyIII\Support\Authentication\RemoteUserGuard;
 use FireflyIII\Support\Authentication\RemoteUserProvider;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
@@ -54,6 +55,16 @@ final class AppServiceProvider extends ServiceProvider
         Passport::$validateKeyPermissions = false;
 
         Schema::defaultStringLength(191);
+        Lang::load('*', 'firefly', 'fa_IR');
+        Lang::addLines([
+            'firefly.organization' => 'دسته‌بندی و ارزها',
+            'firefly.bills_to_pay' => 'پرداخت‌های پیش رو',
+            'firefly.box_no_budgeted' => 'برای این دوره بودجه‌ای تعیین نشده است',
+            'firefly.customRange' => 'بازهٔ دلخواه',
+            'firefly.menu_exchange_rates_index' => 'نرخ تبدیل ارز',
+            'firefly.cer_menu_disabled' => 'غیرفعال',
+            'firefly.experimental' => 'آزمایشی',
+        ], 'fa_IR');
 
         Response::macro('api', function (array $value) {
             $headers = ['Cache-Control' => 'no-store'];

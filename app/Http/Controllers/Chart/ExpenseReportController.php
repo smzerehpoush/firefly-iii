@@ -135,12 +135,14 @@ final class ExpenseReportController extends Controller
 
         while ($currentStart < $end) {
             $currentEnd   = clone $currentStart;
-            $currentEnd   = $currentEnd->{$function}();
+            $currentEnd = str_starts_with($format, 'persian:')
+                ? Navigation::endOfPeriod($currentEnd, substr($format, 8))
+                : $currentEnd->{$function}();
 
             // get expenses grouped by opposing name:
             $expenses     = $this->groupByName($this->getExpensesForOpposing($accounts, $all, $currentStart, $currentEnd));
             $income       = $this->groupByName($this->getIncomeForOpposing($accounts, $all, $currentStart, $currentEnd));
-            $label        = $currentStart->isoFormat($format);
+            $label        = Navigation::periodLabel($currentStart, $format);
 
             foreach ($combined as $name => $combination) {
                 // first is always expense account:

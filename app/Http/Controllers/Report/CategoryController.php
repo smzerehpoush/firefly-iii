@@ -473,10 +473,10 @@ final class CategoryController extends Controller
         $format  = Navigation::preferredCarbonFormat($start, $end);
 
         if ('Y' === $format) {
-            $start->startOfYear();
+            $start = Navigation::startOfPeriod($start, '1Y');
         }
         if ('Y-m' === $format) {
-            $start->startOfMonth();
+            $start = Navigation::startOfPeriod($start, '1M');
         }
 
         $periods = Navigation::listOfPeriods($start, $end);
@@ -499,7 +499,7 @@ final class CategoryController extends Controller
                         'entries'                 => [],
                     ];
                     foreach ($categoryRow['transaction_journals'] as $journal) {
-                        $date                         = $journal['date']->format($format);
+                        $date                         = Navigation::periodKey($journal['date'], $format);
                         $data[$key]['entries'][$date] ??= '0';
                         $data[$key]['entries'][$date] = bcadd($data[$key]['entries'][$date], (string) $journal['amount']);
                         $data[$key]['sum']            = bcadd($data[$key]['sum'], (string) $journal['amount']);
@@ -547,10 +547,10 @@ final class CategoryController extends Controller
         $format  = Navigation::preferredCarbonFormat($start, $end);
 
         if ('Y' === $format) {
-            $start->startOfYear();
+            $start = Navigation::startOfPeriod($start, '1Y');
         }
         if ('Y-m' === $format) {
-            $start->startOfMonth();
+            $start = Navigation::startOfPeriod($start, '1M');
         }
 
         $periods = Navigation::listOfPeriods($start, $end);
@@ -573,7 +573,7 @@ final class CategoryController extends Controller
                         'entries'                 => [],
                     ];
                     foreach ($categoryRow['transaction_journals'] as $journal) {
-                        $date                         = $journal['date']->format($format);
+                        $date                         = Navigation::periodKey($journal['date'], $format);
                         $data[$key]['entries'][$date] ??= '0';
                         $data[$key]['entries'][$date] = bcadd($data[$key]['entries'][$date], (string) $journal['amount']);
                         $data[$key]['sum']            = bcadd($data[$key]['sum'], (string) $journal['amount']);

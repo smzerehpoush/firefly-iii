@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace FireflyIII\Helpers\Fiscal;
 
 use Carbon\Carbon;
+use FireflyIII\Support\Calendar\PersianCalendar;
 use FireflyIII\Support\Facades\Preferences;
 use Override;
 use Psr\Container\ContainerExceptionInterface;
@@ -58,6 +59,9 @@ final class FiscalHelper implements FiscalHelperInterface
             $endDate->subDay();
         }
         if (false === $this->useCustomFiscalYear) {
+            if (PersianCalendar::enabled()) {
+                return PersianCalendar::end($date, 12);
+            }
             $endDate->endOfYear();
         }
         // Log::debug(sprintf('Result of endOfFiscalYear(%s) = %s', $date->format('Y-m-d'), $endDate->format('Y-m-d')));
@@ -91,6 +95,9 @@ final class FiscalHelper implements FiscalHelperInterface
             }
         }
         if (false === $this->useCustomFiscalYear) {
+            if (PersianCalendar::enabled()) {
+                return PersianCalendar::start($date, 12);
+            }
             $startDate->startOfYear();
         }
 

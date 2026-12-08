@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace FireflyIII\Jobs;
 
 use Carbon\Carbon;
+use FireflyIII\Support\Calendar\PersianCalendar;
 use FireflyIII\Enums\AutoBudgetType;
 use FireflyIII\Exceptions\FireflyException;
 use FireflyIII\Models\AutoBudget;
@@ -344,6 +345,9 @@ final class CreateAutoBudgetLimits implements ShouldQueue
      */
     private function isMagicDay(AutoBudget $autoBudget): bool
     {
+        if (PersianCalendar::enabled()) {
+            return $this->date->isSameDay(Navigation::startOfPeriod($this->date, $autoBudget->period));
+        }
         if ('daily' === $autoBudget->period) {
             return true;
         }

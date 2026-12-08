@@ -38,8 +38,8 @@
                                     [
                                         'account_name'=> e($account->name),
                                         'url' => route('accounts.show', [$account->id]),
-                                        'start'=> $start->isoFormat($monthAndDayFormat),
-                                        'end' => $end->isoFormat($monthAndDayFormat),
+                                        'start'=> \FireflyIII\Support\Calendar\PersianCalendar::display($start, $monthAndDayFormat),
+                                        'end' => \FireflyIII\Support\Calendar\PersianCalendar::display($end, $monthAndDayFormat),
                                     ]) !!}
 
                             </em>

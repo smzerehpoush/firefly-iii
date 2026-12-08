@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ __('config.html_language') }}">
+<html lang="{{ __('config.html_language') }}" @if(config('firefly.persian_calendar')) dir="rtl" class="hesabdar-rtl" @endif>
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <meta charset="UTF-8">
@@ -30,6 +30,10 @@
     <style nonce="{{ $JS_NONCE }}">
         textarea {font-family:Menlo, Monaco, Consolas, monospace;font-size:8pt !important;}
     </style>
+    @if(config('firefly.persian_calendar'))
+        <link rel="stylesheet" href="{{ asset('hesabdar/theme.css') . '?v=' . filemtime(public_path('hesabdar/theme.css')) }}">
+        <script nonce="{{ $JS_NONCE }}" src="{{ asset('hesabdar/calendar.js') . '?v=' . filemtime(public_path('hesabdar/calendar.js')) }}" defer></script>
+    @endif
 </head>
 <body class="bg-body-tertiary">
 <main class="align-items-center min-vh-100 py-5">

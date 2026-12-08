@@ -114,6 +114,7 @@ final class RecurrenceFactory
             'apply_rules'         => $applyRules,
             'active'              => $active,
         ]);
+        $recurrence->calendar = \FireflyIII\Support\Calendar\PersianCalendar::enabled() ? 'persian' : 'gregorian';
         $recurrence->save();
 
         if (array_key_exists('notes', $data['recurrence'])) {

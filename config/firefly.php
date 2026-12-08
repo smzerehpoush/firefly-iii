@@ -223,7 +223,9 @@ return [
         'locale'             => 'equal',
         'convertToPrimary'   => false,
     ],
-    'default_currency'                         => 'EUR',
+    'default_currency'                         => env_default_when_empty(env('DEFAULT_CURRENCY'), 'EUR'),
+    'hesabdar_property_sync'                    => env('FIREFLY_PROPERTY_SYNC', false),
+    'persian_calendar'                         => env('FIREFLY_PERSIAN_CALENDAR', false),
     'default_language'                         => env_default_when_empty(env('DEFAULT_LANGUAGE'), 'en_US'),
     'default_locale'                           => env_default_when_empty(env('DEFAULT_LOCALE'), 'equal'),
 
