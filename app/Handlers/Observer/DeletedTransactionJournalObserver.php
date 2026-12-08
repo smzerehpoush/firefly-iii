@@ -27,6 +27,7 @@ use FireflyIII\Models\Attachment;
 use FireflyIII\Models\TransactionJournal;
 use FireflyIII\Models\TransactionJournalLink;
 use FireflyIII\Repositories\Attachment\AttachmentRepositoryInterface;
+use FireflyIII\Support\Property\PropertyPosting;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -35,8 +36,16 @@ use Illuminate\Support\Facades\Log;
  */
 final class DeletedTransactionJournalObserver
 {
+    public function updating(TransactionJournal $transactionJournal): void
+    {
+        if ($transactionJournal->isDirty(['date', 'transaction_currency_id', 'transaction_type_id', 'transaction_group_id'])) {
+            PropertyPosting::requireUnlinked((int) $transactionJournal->getOriginal('transaction_group_id'));
+        }
+    }
+
     public function deleting(TransactionJournal $transactionJournal): void
     {
+        PropertyPosting::requireUnlinked((int) $transactionJournal->transaction_group_id);
         Log::debug('Observe "deleting" of a transaction journal.');
 
         $repository = app(AttachmentRepositoryInterface::class);

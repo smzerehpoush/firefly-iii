@@ -34,6 +34,12 @@
             <p>{{ __('firefly.dashboard') }}</p>
         </a>
     </li>
+    <li class="nav-item">
+        <a href="{{ route('property.index') }}" class="nav-link {{ menu_item_active_partial('property.') }}">
+            <em class="nav-icon bi bi-buildings" aria-hidden="true"></em>
+            <p>{{ app()->getLocale() === 'fa_IR' ? 'املاک و اجاره‌ها' : 'Properties and leases' }}</p>
+        </a>
+    </li>
     <li class="nav-header text-uppercase">{{ __('firefly.financial_control') }}</li>
     <li class="nav-item">
         <a title="{{ __('firefly.budgets') }}" href="{{ route('budgets.index') }}" class="nav-link {{ menu_item_active_partial('budgets.') }}">

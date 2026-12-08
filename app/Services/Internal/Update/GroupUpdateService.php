@@ -32,6 +32,7 @@ use FireflyIII\Models\TransactionGroup;
 use FireflyIII\Models\TransactionJournal;
 use FireflyIII\Services\Internal\Destroy\JournalDestroyService;
 use FireflyIII\Support\Facades\Preferences;
+use FireflyIII\Support\Property\PropertyPosting;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -52,6 +53,9 @@ final class GroupUpdateService
 
         /** @var array $transactions */
         $transactions = $data['transactions'] ?? [];
+        if ([] !== $transactions) {
+            PropertyPosting::requireUnlinked($transactionGroup->id);
+        }
         // update group name.
         if (array_key_exists('group_title', $data)) {
             Log::debug(sprintf('Update transaction group #%d title.', $transactionGroup->id));

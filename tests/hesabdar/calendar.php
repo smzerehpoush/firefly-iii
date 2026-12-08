@@ -8,6 +8,7 @@ use FireflyIII\Models\RecurrenceRepetition;
 use FireflyIII\Repositories\Recurring\RecurringRepository;
 use FireflyIII\Support\Calendar\PersianCalendar;
 use FireflyIII\Support\Navigation;
+use FireflyIII\Support\Property\LeaseSchedule;
 use Illuminate\Contracts\Console\Kernel;
 
 $root = getenv('FIREFLY_APP_ROOT') ?: dirname(__DIR__, 2);
@@ -54,6 +55,19 @@ $fifths = $repository->getXOccurrences($repetition, $recurrence->first_date, 4);
 same(array_map(static fn (Carbon $date): string => $date->toDateString(), $fifths),
     ['2026-03-25', '2026-04-25', '2026-05-26', '2026-06-26']);
 same(array_map(static fn (Carbon $date): int => PersianCalendar::parts($date)[2], $fifths), [5, 5, 5, 5]);
+
+$lease = (object) ['first_due_on' => '2026-03-25', 'ends_on' => '2026-06-26', 'due_day' => 5,
+    'monthly_rent' => 100, 'opening_debt' => 10, 'opening_deposit' => 50];
+same(LeaseSchedule::dates($lease), ['2026-03-25', '2026-04-25', '2026-05-26', '2026-06-26']);
+$movement = (object) ['voided_at' => null, 'occurred_on' => '2026-04-01', 'charge' => 25, 'rent' => 80, 'deposit' => 12];
+same(LeaseSchedule::balance($lease, [$movement], '2026-04-25'),
+    ['due' => 235, 'paid' => 80, 'held' => 62, 'next' => '2026-05-26', 'debt' => 155, 'credit' => 0]);
+$lease->due_day = 31;
+$lease->first_due_on = '2025-09-22';
+$lease->ends_on = '2026-04-20';
+$leaseDates = LeaseSchedule::dates($lease);
+same(PersianCalendar::parts(LeaseSchedule::date($leaseDates[6])), [1404, 12, 29]);
+same(PersianCalendar::parts(LeaseSchedule::date($leaseDates[7])), [1405, 1, 31]);
 
 config(['firefly.persian_calendar' => false]);
 same($navigation->startOfPeriod($reference, '1M')->toDateString(), '2026-03-01');

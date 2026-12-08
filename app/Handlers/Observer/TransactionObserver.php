@@ -26,6 +26,7 @@ namespace FireflyIII\Handlers\Observer;
 use FireflyIII\Handlers\ExchangeRate\ConversionParameters;
 use FireflyIII\Handlers\ExchangeRate\ConvertsAmountToPrimaryAmount;
 use FireflyIII\Models\Transaction;
+use FireflyIII\Support\Property\PropertyPosting;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -44,6 +45,24 @@ final class TransactionObserver
     public function updated(Transaction $transaction): void
     {
         $this->updatePrimaryCurrencyAmount($transaction);
+    }
+
+    public function updating(Transaction $transaction): void
+    {
+        if ($transaction->isDirty(['amount', 'account_id', 'transaction_currency_id', 'transaction_journal_id', 'foreign_amount', 'foreign_currency_id'])) {
+            $this->checkPropertyLink($transaction);
+        }
+    }
+
+    public function deleting(Transaction $transaction): void
+    {
+        $this->checkPropertyLink($transaction);
+    }
+
+    private function checkPropertyLink(Transaction $transaction): void
+    {
+        $journal = $transaction->transactionJournal()->whereKey($transaction->getOriginal('transaction_journal_id'))->first();
+        PropertyPosting::requireUnlinked((int) $journal?->transaction_group_id);
     }
 
     private function updatePrimaryCurrencyAmount(Transaction $transaction): void

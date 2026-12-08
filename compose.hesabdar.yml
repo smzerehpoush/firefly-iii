@@ -14,7 +14,6 @@ services:
       DEFAULT_LOCALE: equal
       TZ: Asia/Tehran
       FIREFLY_PERSIAN_CALENDAR: "true"
-      FIREFLY_PROPERTY_SYNC: "true"
     volumes:
       - firefly_upload:/var/www/html/storage/upload
       - firefly_database:/var/www/html/storage/database

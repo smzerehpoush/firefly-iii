@@ -26,6 +26,7 @@ namespace FireflyIII\Http\Controllers\Transaction;
 
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Models\TransactionGroup;
+use FireflyIII\Support\Property\PropertyPosting;
 use FireflyIII\Models\TransactionJournal;
 use FireflyIII\Repositories\Account\AccountRepositoryInterface;
 use FireflyIII\Repositories\Journal\JournalRepositoryInterface;
@@ -76,6 +77,10 @@ final class EditController extends Controller
      */
     public function edit(TransactionGroup $transactionGroup): Factory|\Illuminate\Contracts\View\View|Redirector|RedirectResponse
     {
+        $lease = PropertyPosting::activeLease($transactionGroup->id);
+        if (null !== $lease) {
+            return redirect()->route('property.show', $lease);
+        }
         Preferences::mark();
 
         if (!$this->isEditableGroup($transactionGroup)) {

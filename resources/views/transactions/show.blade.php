@@ -1,5 +1,8 @@
 @extends('layout.v3.session')
 @section('content')
+    @if($propertyLease)
+        <div class="alert alert-info py-2"><a href="{{ route('property.show', $propertyLease) }}">پروندهٔ قرارداد این تراکنش</a></div>
+    @endif
     <div x-data="show">
         <template x-if="loading">
             <div class="alert alert-info alert-dismissible fade show" role="alert">

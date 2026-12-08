@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace FireflyIII\Api\V1\Controllers\Hesabdar;
 
-use Carbon\Carbon;
 use FireflyIII\Api\V1\Controllers\Controller;
 use FireflyIII\Enums\UserRoleEnum;
 use FireflyIII\Models\TransactionGroup;
-use FireflyIII\Repositories\TransactionGroup\TransactionGroupRepositoryInterface;
+use FireflyIII\Support\Property\PropertyPosting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +17,7 @@ final class PropertyLedgerController extends Controller
 {
     protected array $acceptedRoles = [UserRoleEnum::MANAGE_TRANSACTIONS];
 
-    public function sync(Request $request, string $source): JsonResponse
+    public function sync(Request $request, string $source, PropertyPosting $posting): JsonResponse
     {
         $group = $this->validateUserGroup($request);
         $user = $request->user();
@@ -39,11 +38,10 @@ final class PropertyLedgerController extends Controller
             'payments.*.parts.*.amount' => ['required', 'string', 'regex:/^[1-9][0-9]{0,15}$/'],
             'payments.*.parts.*.description' => 'required|string|max:200',
         ]);
-        $repository = app(TransactionGroupRepositoryInterface::class);
-        $repository->setUser($user);
-        $repository->setUserGroup($group);
+        $repository = $posting->repository($user, $group);
 
-        $result = DB::transaction(function () use ($data, $source, $group, $user, $repository): array {
+        $result = DB::transaction(function () use ($data, $source, $group, $user, $repository, $posting): array {
+            DB::table('user_groups')->where('id', $group->id)->lockForUpdate()->first();
             $scope = ['user_group_id' => $group->id, 'source' => $source];
             DB::table('hesabdar_property_feeds')->insertOrIgnore($scope + ['revision' => 0]);
             $feed = DB::table('hesabdar_property_feeds')->where($scope)->lockForUpdate()->first();
@@ -68,39 +66,22 @@ final class PropertyLedgerController extends Controller
                     $repository->destroy($current);
                 }
                 $already = DB::table('hesabdar_property_postings')->where('user_group_id', $group->id)->pluck('transaction_group_id');
-                $matches = $this->matches($payment, $group->id, $already->all());
+                $matches = $posting->matches($payment, $group->id, $already->all());
                 $adopt = $payment['adopt'] ?? null;
                 if (null === $saved && null !== $adopt) {
-                    if (!in_array((int) $adopt, $matches, true) || !$repository->find((int) $adopt) instanceof TransactionGroup) {
+                    if (!in_array((int) $adopt, $matches, true) || !$repository->find((int) $adopt) instanceof TransactionGroup
+                        || DB::table('property_movements')->where('transaction_group_id', (int) $adopt)->whereNull('voided_at')->exists()) {
                         throw ValidationException::withMessages(['payments' => 'The selected Firefly III transaction does not match the property payment.']);
                     }
                     $transactionGroup = $repository->find((int) $adopt);
-                    if (!$this->hasSameParts($transactionGroup, $payment)) {
+                    if (!$posting->hasSameParts($transactionGroup, $payment)) {
                         throw ValidationException::withMessages(['payments' => 'The selected transaction uses different counterpart accounts. Reconcile its entries in Firefly III before matching.']);
                     }
                 } else {
                     if ([] !== $matches && !($payment['separate'] ?? false)) {
                         throw ValidationException::withMessages(['payments' => 'A similar Firefly III transaction already exists. Match it explicitly or confirm that it is separate.']);
                     }
-                    $date = Carbon::createFromFormat('!Y-m-d', $payment['date'], 'Asia/Tehran')->setTime(12, 0);
-                    $transactions = [];
-                    foreach ($payment['parts'] as $index => $part) {
-                        $incomingMoney = 'deposit' === $payment['kind'];
-                        $transactions[] = [
-                            'type' => $payment['kind'], 'date' => $date->copy(), 'amount' => $part['amount'],
-                            'description' => $part['description'], 'currency_code' => $payment['currency'],
-                            'source_id' => $incomingMoney ? $part['counter_account'] : $payment['account'],
-                            'destination_id' => $incomingMoney ? $payment['account'] : $part['counter_account'],
-                            'external_id' => 'hesabdar:' . $source . ':' . $key . ':' . $index,
-                        ];
-                    }
-                    $transactionGroup = $repository->store([
-                        'user' => $user, 'user_group' => $group, 'group_title' => $payment['description'],
-                        'transactions' => $transactions, 'apply_rules' => false, 'fire_webhooks' => false,
-                    ]);
-                    if ($transactionGroup->transactionJournals()->count() !== count($transactions)) {
-                        throw ValidationException::withMessages(['payments' => 'Firefly III rejected one or more property postings.']);
-                    }
+                    $transactionGroup = $posting->store($user, $group, $payment, 'hesabdar:' . $source . ':' . $key);
                 }
                 DB::table('hesabdar_property_postings')->updateOrInsert($scope + ['payment' => $key], [
                     'transaction_group_id' => $transactionGroup->id, 'fingerprint' => $fingerprint,
@@ -122,56 +103,5 @@ final class PropertyLedgerController extends Controller
         }, 3);
 
         return response()->json($result);
-    }
-
-    /** @return array<int> */
-    private function matches(array $payment, int $groupId, array $claimed): array
-    {
-        $date = Carbon::createFromFormat('!Y-m-d', $payment['date'], 'Asia/Tehran');
-        $from = $date->copy()->utc();
-        $until = $date->copy()->addDay()->utc();
-        $amount = '0';
-        foreach ($payment['parts'] as $part) {
-            $amount = bcadd($amount, $part['amount'], 0);
-        }
-        if ('withdrawal' === $payment['kind']) {
-            $amount = '-' . $amount;
-        }
-        $items = DB::table('transactions as t')
-            ->join('transaction_journals as j', 'j.id', '=', 't.transaction_journal_id')
-            ->join('transaction_currencies as c', 'c.id', '=', 'j.transaction_currency_id')
-            ->join('transaction_groups as g', 'g.id', '=', 'j.transaction_group_id')
-            ->where('j.user_group_id', $groupId)->where('t.account_id', $payment['account'])->where('c.code', $payment['currency'])
-            ->whereNull('t.deleted_at')->whereNull('j.deleted_at')->whereNull('g.deleted_at')
-            ->whereNotIn('g.id', $claimed)
-            ->where('j.date', '>=', $from)->where('j.date', '<', $until)
-            ->get(['g.id', 't.amount']);
-        $sums = [];
-        foreach ($items as $item) {
-            $sums[$item->id] = bcadd($sums[$item->id] ?? '0', (string) $item->amount, 12);
-        }
-
-        return array_map('intval', array_keys(array_filter($sums, static fn (string $total): bool => 0 === bccomp($total, $amount, 12))));
-    }
-
-    private function hasSameParts(TransactionGroup $group, array $payment): bool
-    {
-        $expected = [];
-        foreach ($payment['parts'] as $part) {
-            $expected[$part['counter_account']] = bcadd($expected[$part['counter_account']] ?? '0', $part['amount'], 12);
-        }
-        $actual = [];
-        foreach ($group->transactionJournals()->with('transactions')->get() as $journal) {
-            foreach ($journal->transactions as $transaction) {
-                if ($transaction->account_id === (int) $payment['account']) {
-                    continue;
-                }
-                $actual[$transaction->account_id] = bcadd($actual[$transaction->account_id] ?? '0', ltrim((string) $transaction->amount, '-'), 12);
-            }
-        }
-        ksort($expected);
-        ksort($actual);
-
-        return $expected === $actual;
     }
 }

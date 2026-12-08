@@ -21,6 +21,7 @@
  */
 declare(strict_types=1);
 
+use FireflyIII\Http\Controllers\Property\PropertyController;
 use Illuminate\Support\Facades\Route;
 
 use function Safe\define;
@@ -160,6 +161,18 @@ Route::group(
 );
 
 // For all other routes, the user must be fully authenticated and have an activated account.
+
+Route::middleware('user-full-auth')->prefix('property')->name('property.')->group(static function (): void {
+    Route::get('/', [PropertyController::class, 'index'])->name('index');
+    Route::post('units/{unit?}', [PropertyController::class, 'saveUnit'])->whereNumber('unit')->name('units.save');
+    Route::post('tenants/{tenant?}', [PropertyController::class, 'saveTenant'])->whereNumber('tenant')->name('tenants.save');
+    Route::post('leases/{lease?}', [PropertyController::class, 'saveLease'])->whereNumber('lease')->name('leases.save');
+    Route::get('leases/{lease}', [PropertyController::class, 'show'])->whereNumber('lease')->name('show');
+    Route::post('leases/{lease}/checks', [PropertyController::class, 'saveCheck'])->whereNumber('lease')->name('checks.save');
+    Route::post('leases/{lease}/checks/{check}/status', [PropertyController::class, 'checkStatus'])->whereNumber(['lease', 'check'])->name('checks.status');
+    Route::post('leases/{lease}/movements', [PropertyController::class, 'record'])->whereNumber('lease')->name('movements.save');
+    Route::post('leases/{lease}/movements/{movement}/void', [PropertyController::class, 'void'])->whereNumber(['lease', 'movement'])->name('movements.void');
+});
 
 // For some other routes, it is only relevant that the user is authenticated.
 Route::group(

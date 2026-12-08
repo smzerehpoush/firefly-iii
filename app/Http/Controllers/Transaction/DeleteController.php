@@ -26,6 +26,7 @@ namespace FireflyIII\Http\Controllers\Transaction;
 
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Models\TransactionGroup;
+use FireflyIII\Support\Property\PropertyPosting;
 use FireflyIII\Repositories\TransactionGroup\TransactionGroupRepositoryInterface;
 use FireflyIII\Support\Facades\Preferences;
 use FireflyIII\Support\Facades\Steam;
@@ -66,6 +67,10 @@ final class DeleteController extends Controller
      */
     public function delete(TransactionGroup $group): Factory|Redirector|RedirectResponse|View
     {
+        $lease = PropertyPosting::activeLease($group->id);
+        if (null !== $lease) {
+            return redirect()->route('property.show', $lease);
+        }
         if (!$this->isEditableGroup($group)) {
             return $this->redirectGroupToAccount($group);
         }
