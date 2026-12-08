@@ -1,6 +1,12 @@
 @extends('layout.v3.session', ['mainTitleIcon' => 'bi-buildings'])
 @section('breadcrumbs')
-    @if($canEdit)<div class="hd-page-action"><a href="#new-contract" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> قرارداد جدید</a></div>@endif
+    <div class="hd-page-action">
+        @if($canEdit)
+            <a href="#new-contract" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> قرارداد جدید</a>
+        @else
+            <a href="{{ route('index') }}"><i class="bi bi-arrow-right" aria-hidden="true"></i> خانه</a>
+        @endif
+    </div>
 @endsection
 @section('content')
     @php
